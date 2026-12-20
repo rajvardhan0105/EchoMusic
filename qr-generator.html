@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Share Studio — Echo Music</title>
+  <meta name="description" content="Generate high-contrast scannable QR codes offline and download shareable Echo Music posters as PNG or SVG." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .qr-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .qr-panel {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .poster-preview {
+      padding: 24px;
+      border-radius: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      border: 1px solid var(--border-strong);
+      transition: background var(--t-base), border-color var(--t-base);
+    }
+
+    .poster-preview.theme-classic {
+      background: #ffffff;
+      color: #090c14;
+    }
+
+    .poster-preview.theme-emerald {
+      background: linear-gradient(155deg, #0b1c15 0%, #09131e 100%);
+      color: #f3f5f8;
+      border-color: rgba(29, 185, 84, 0.5);
+    }
+
+    .poster-preview.theme-midnight {
+      background: linear-gradient(155deg, #111327 0%, #190e26 100%);
+      color: #f3f5f8;
+      border-color: rgba(167, 139, 250, 0.45);
+    }
+
+    .poster-qr-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+      display: inline-grid;
+      place-items: center;
+    }
+
+    #qrCanvas {
+      width: 228px;
+      height: 228px;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .poster-cover {
+      width: 64px;
+      height: 64px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .poster-brand {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.72;
+    }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 880px) {
+      .qr-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page-main">
+    <div class="container">
+      <div class="page-hero fade-up">
+        <h1>QR Share <span class="gradient-text">Studio</span></h1>
+        <p>Create high-contrast, offline-generated ISO 18004 QR codes for any track or custom URL, then export a scannable poster card as PNG or SVG.</p>
+      </div>
+
+      <div class="qr-layout fade-up">
+        <section class="panel qr-panel">
+          <div class="field">
+            <label for="trackSelect">Choose a Library Track</label>
+            <select id="trackSelect" class="select"></select>
+          </div>
+
+          <div class="field">
+            <label for="shareUrlInput">URL / Text to Encode</label>
+            <input id="shareUrlInput" class="input mono" type="text" placeholder="https://example.com/track" style="font-size:0.86rem" />
+            <span class="subtle" id="byteInfo" style="font-size:0.78rem">Ready to encode (pure-JS QR EC Level M)</span>
+          </div>
+
+          <div class="field">
+            <label>Card Theme</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="chip active" data-theme="emerald">Emerald Card</button>
+              <button type="button" class="chip" data-theme="midnight">Midnight Poster</button>
+              <button type="button" class="chip" data-theme="classic">Classic Crisp</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary" id="generateBtn">Generate QR</button>
+            <button type="button" class="btn btn-secondary" id="copyUrlBtn">Copy Link</button>
+            <a href="player.html" id="openTrackLink" class="btn btn-ghost">Open Track →</a>
+          </div>
+
+          <div id="qrError" style="color:#fda4af;font-size:0.88rem" role="alert"></div>
+        </section>
+
+        <aside class="panel qr-panel" style="gap:16px">
+          <div class="poster-preview theme-emerald" id="posterCard">
+            <img id="posterCover" class="poster-cover" src="" alt="Track cover" />
+            <div>
+              <div id="posterTitle" style="font-family:var(--font-display);font-size:1.25rem;font-weight:700">Echo Music</div>
+              <div id="posterArtist" style="font-size:0.86rem;opacity:0.75">Scan to listen</div>
+            </div>
+            <div class="poster-qr-box">
+              <canvas id="qrCanvas" width="280" height="280"></canvas>
+            </div>
+            <div class="poster-brand">ECHO MUSIC • SCAN TO PLAY</div>
+          </div>
+
+          <div class="dl-grid">
+            <button type="button" class="btn btn-primary btn-sm" id="dlPosterBtn">Download Poster</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="dlPngBtn">Plain QR PNG</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="dlSvgBtn" style="grid-column:span 2">Download Vector SVG</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { getAllTracks, getTrackById } from './assets/js/storage.js';
+    import { renderQRToCanvas, renderQRToSvg } from './assets/js/qrcode.js';
+    import { echoPlayer } from './assets/js/player.js';
+    import { renderHeader, renderFooter, showToast } from './assets/js/ui.js';
+
+    renderHeader('qr');
+    echoPlayer.mountDock();
+    renderFooter();
+
+    const trackSelect = document.getElementById('trackSelect');
+    const shareUrlInput = document.getElementById('shareUrlInput');
+    const byteInfo = document.getElementById('byteInfo');
+    const qrError = document.getElementById('qrError');
+    const posterCard = document.getElementById('posterCard');
+    const posterCover = document.getElementById('posterCover');
+    const posterTitle = document.getElementById('posterTitle');
+    const posterArtist = document.getElementById('posterArtist');
+    const qrCanvas = document.getElementById('qrCanvas');
+    const openTrackLink = document.getElementById('openTrackLink');
+
+    const tracks = getAllTracks();
+    const customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = 'Custom URL / Text';
+    trackSelect.appendChild(customOpt);
+    tracks.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = `${t.title} — ${t.artist}`;
+      trackSelect.appendChild(opt);
+    });
+
+    let activeTheme = 'emerald';
+    let currentTrack = tracks[0];
+
+    function buildTrackShareUrl(trackId) {
+      const base = location.href.split('?')[0].replace(/qr-generator\.html$/i, '');
+      return `${base}player.html?track=${encodeURIComponent(trackId)}`;
+    }
+
+    function updateQr() {
+      const val = shareUrlInput.value.trim();
+      qrError.textContent = '';
+      if (!val) {
+        qrError.textContent = 'Enter a track URL or text to generate a QR code.';
+        return;
+      }
+      const bytes = new TextEncoder().encode(val).length;
+      try {
+        const qr = renderQRToCanvas(qrCanvas, val, {
+          size: 320,
+          quiet: 4,
+          dark: '#07080d',
+          light: '#ffffff'
+        });
+        byteInfo.textContent = `QR Version ${qr.version} • ${bytes}/213 UTF-8 bytes • Error Correction M (15%)`;
+        openTrackLink.href = /^https?:\/\//i.test(val) ? val : '#';
+      } catch (err) {
+        qrError.textContent = err.message;
+        byteInfo.textContent = `${bytes} bytes (max 213)`;
+      }
+    }
+
+    function selectTrack(track) {
+      if (!track) return;
+      currentTrack = track;
+      trackSelect.value = track.id;
+      posterCover.src = track.cover;
+      posterCover.hidden = false;
+      posterTitle.textContent = track.title;
+      posterArtist.textContent = track.artist;
+      shareUrlInput.value = buildTrackShareUrl(track.id);
+      updateQr();
+    }
+
+    trackSelect.addEventListener('change', () => {
+      if (trackSelect.value === '__custom__') {
+        currentTrack = null;
+        posterTitle.textContent = 'Shared Music Link';
+        posterArtist.textContent = 'Scan with any camera';
+        posterCover.hidden = true;
+        return;
+      }
+      selectTrack(getTrackById(trackSelect.value));
+    });
+
+    document.querySelectorAll('[data-theme]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTheme = btn.dataset.theme;
+        posterCard.className = `poster-preview theme-${activeTheme}`;
+        document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    document.getElementById('generateBtn').addEventListener('click', updateQr);
+    shareUrlInput.addEventListener('input', () => {
+      if (shareUrlInput.value.trim()) updateQr();
+    });
+
+    document.getElementById('copyUrlBtn').addEventListener('click', async () => {
+      const val = shareUrlInput.value.trim();
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        showToast('Share link copied to clipboard!');
+      } catch {
+        showToast('Copy failed — select the URL manually.', 'error');
+      }
+    });
+
+    document.getElementById('dlPngBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = qrCanvas.toDataURL('image/png');
+      a.download = `echo-qr-${(currentTrack?.title || 'link').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      a.click();
+      showToast('Downloaded QR PNG!');
+    });
+
+    document.getElementById('dlSvgBtn').addEventListener('click', () => {
+      try {
+        const svg = renderQRToSvg(shareUrlInput.value.trim(), { size: 512, quiet: 4, dark: '#07080d', light: '#ffffff' });
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `echo-qr-${(currentTrack?.title || 'link').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded vector QR SVG!');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('dlPosterBtn').addEventListener('click', async () => {
+      const c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 840;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 640, 840);
+      if (activeTheme === 'classic') {
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(1, '#f3f5f8');
+      } else if (activeTheme === 'midnight') {
+        grad.addColorStop(0, '#111327');
+        grad.addColorStop(1, '#1b0f2a');
+      } else {
+        grad.addColorStop(0, '#0b1e16');
+        grad.addColorStop(1, '#08121f');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 640, 840);
+
+      const fg = activeTheme === 'classic' ? '#07080d' : '#f3f5f8';
+      const sub = activeTheme === 'classic' ? '#4b5563' : '#9aa3b2';
+
+      // Draw cover art if available
+      if (currentTrack?.cover) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise((res, rej) => {
+            img.onload = res;
+            img.onerror = rej;
+            img.src = currentTrack.cover;
+          });
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(260, 56, 120, 120, 22);
+          ctx.clip();
+          ctx.drawImage(img, 260, 56, 120, 120);
+          ctx.restore();
+        } catch {
+          // Skip cover if tainted
+        }
+      }
+
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center';
+      ctx.font = '700 34px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(posterTitle.textContent.slice(0, 28), 320, 232);
+      ctx.fillStyle = sub;
+      ctx.font = '500 22px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(posterArtist.textContent.slice(0, 36), 320, 268);
+
+      // White card behind QR
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(120, 310, 400, 400, 28);
+      ctx.fill();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(qrCanvas, 150, 340, 340, 340);
+
+      ctx.fillStyle = activeTheme === 'classic' ? '#1db954' : '#1ed760';
+      ctx.font = '700 18px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('ECHO MUSIC  •  SCAN TO PLAY', 320, 772);
+
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = `echo-poster-${(currentTrack?.title || 'share').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+      a.click();
+      showToast('Downloaded Echo share poster!');
+    });
+
+    // Properly handle query params (fixing the old decodeURIComponent(null) bug)
+    const params = new URLSearchParams(location.search);
+    const trackParam = params.get('track');
+    const songParam = params.get('song') || params.get('url');
+
+    if (trackParam && getTrackById(trackParam)) {
+      selectTrack(getTrackById(trackParam));
+    } else if (songParam) {
+      trackSelect.value = '__custom__';
+      posterCover.hidden = true;
+      posterTitle.textContent = 'Shared Audio Link';
+      posterArtist.textContent = 'Scan with any camera';
+      shareUrlInput.value = songParam;
+      updateQr();
+    } else {
+      selectTrack(tracks[0]);
+    }
+  </script>
+</body>
+
+</html>

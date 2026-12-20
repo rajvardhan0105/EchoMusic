@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quick Track Player — Echo Music</title>
+  <meta name="description" content="Focused single-track audio player with scrubbable waveform, playback controls, and QR share support." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .focus-wrap {
+      min-height: calc(100vh - var(--nav-height) - 90px);
+      display: grid;
+      place-items: center;
+      padding: 20px 0;
+    }
+
+    .focus-card {
+      width: 100%;
+      max-width: 620px;
+      padding: 32px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .focus-cover {
+      width: 180px;
+      height: 180px;
+      margin: 0 auto;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .focus-title {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      letter-spacing: -0.025em;
+    }
+
+    .focus-artist {
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    #focusWaveform {
+      width: 100%;
+      height: 120px;
+      border-radius: 14px;
+      background: rgba(6, 8, 13, 0.85);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+    }
+
+    .focus-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .focus-meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .focus-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+
+<body class="no-dock">
+  <main class="page-main">
+    <div class="container">
+      <div class="focus-wrap fade-up">
+        <article class="panel focus-card">
+          <img class="focus-cover" id="coverImg" src="" alt="Track cover art" />
+          <div>
+            <h1 class="focus-title" id="trackTitle">Loading Track...</h1>
+            <p class="focus-artist" id="trackArtist">Echo Music</p>
+          </div>
+
+          <canvas id="focusWaveform" title="Click to seek" aria-label="Waveform visualizer"></canvas>
+
+          <div>
+            <div class="progress-track" id="progressTrack" role="slider" tabindex="0" aria-label="Track progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="focus-meta-row">
+              <span id="curTime">0:00</span>
+              <span id="durTime">0:00</span>
+            </div>
+          </div>
+
+          <div class="focus-controls">
+            <button type="button" class="btn-icon" id="prevBtn" aria-label="Previous track"></button>
+            <button type="button" class="btn-icon solid" id="playBtn" aria-label="Play or pause" style="width:60px;height:60px"></button>
+            <button type="button" class="btn-icon" id="nextBtn" aria-label="Next track"></button>
+          </div>
+
+          <div class="focus-actions">
+            <select id="trackPicker" class="select" style="width:auto;max-width:220px;padding:7px 10px;font-size:0.84rem" aria-label="Choose track"></select>
+            <a href="player.html" id="studioLink" class="btn btn-secondary btn-sm">Studio EQ</a>
+            <a href="qr-generator.html" id="qrLink" class="btn btn-secondary btn-sm">QR Share</a>
+            <button type="button" id="copyBtn" class="btn btn-ghost btn-sm">Copy Link</button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { getAllTracks, getTrackById } from './assets/js/storage.js';
+    import { echoPlayer } from './assets/js/player.js';
+    import { renderHeader, renderFooter, ICONS, formatTime, showToast } from './assets/js/ui.js';
+
+    renderHeader('');
+    renderFooter();
+
+    const coverImg = document.getElementById('coverImg');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const canvas = document.getElementById('focusWaveform');
+    const progressTrack = document.getElementById('progressTrack');
+    const progressFill = document.getElementById('progressFill');
+    const curTime = document.getElementById('curTime');
+    const durTime = document.getElementById('durTime');
+    const prevBtn = document.getElementById('prevBtn');
+    const playBtn = document.getElementById('playBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const trackPicker = document.getElementById('trackPicker');
+    const studioLink = document.getElementById('studioLink');
+    const qrLink = document.getElementById('qrLink');
+    const copyBtn = document.getElementById('copyBtn');
+
+    prevBtn.innerHTML = ICONS.prev;
+    playBtn.innerHTML = ICONS.play;
+    nextBtn.innerHTML = ICONS.next;
+
+    const allTracks = getAllTracks();
+    allTracks.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = `${t.title} — ${t.artist}`;
+      trackPicker.appendChild(opt);
+    });
+
+    const params = new URLSearchParams(location.search);
+    const trackParam = params.get('track');
+    const urlParam = params.get('url');
+
+    if (trackParam && getTrackById(trackParam)) {
+      echoPlayer.loadTrack(trackParam, { autoplay: false });
+    } else if (urlParam && /^https?:\/\//i.test(urlParam)) {
+      echoPlayer.loadTrack(
+        {
+          id: 'focus_url',
+          title: params.get('title') || 'Shared Stream',
+          artist: params.get('artist') || 'External Link',
+          sourceType: 'url',
+          url: urlParam,
+          cover: allTracks[0].cover
+        },
+        { autoplay: false }
+      );
+    }
+
+    echoPlayer.attachVisualizer(canvas, () => 'wave');
+
+    function sync(snap) {
+      const t = snap.track;
+      if (!t) return;
+      coverImg.src = t.cover;
+      trackTitle.textContent = t.title;
+      trackArtist.textContent = t.artist;
+      playBtn.innerHTML = snap.isPlaying ? ICONS.pause : ICONS.play;
+      const dur = snap.duration || 0;
+      const cur = snap.currentTime || 0;
+      const pct = dur ? Math.min(100, (cur / dur) * 100) : 0;
+      progressFill.style.width = `${pct}%`;
+      progressTrack.setAttribute('aria-valuenow', String(Math.floor(pct)));
+      curTime.textContent = formatTime(cur);
+      durTime.textContent = dur ? formatTime(dur) : 'LIVE';
+      if (trackPicker.querySelector(`option[value="${CSS.escape(t.id)}"]`)) {
+        trackPicker.value = t.id;
+      }
+      studioLink.href = `player.html?track=${encodeURIComponent(t.id)}`;
+      qrLink.href = `qr-generator.html?track=${encodeURIComponent(t.id)}`;
+    }
+
+    const seekByEvent = (el, e) => {
+      const rect = el.getBoundingClientRect();
+      echoPlayer.seekPercent((e.clientX - rect.left) / rect.width);
+    };
+    progressTrack.addEventListener('click', (e) => seekByEvent(progressTrack, e));
+    canvas.addEventListener('click', (e) => seekByEvent(canvas, e));
+    progressTrack.addEventListener('keydown', (e) => {
+      const snap = echoPlayer.getSnapshot();
+      if (!snap.duration) return;
+      if (e.key === 'ArrowRight') echoPlayer.seekTo(snap.currentTime + 5);
+      else if (e.key === 'ArrowLeft') echoPlayer.seekTo(snap.currentTime - 5);
+    });
+
+    playBtn.addEventListener('click', () => echoPlayer.togglePlay());
+    prevBtn.addEventListener('click', () => echoPlayer.prevTrack());
+    nextBtn.addEventListener('click', () => echoPlayer.nextTrack(false));
+    trackPicker.addEventListener('change', () => echoPlayer.loadTrack(trackPicker.value, { autoplay: true }));
+    copyBtn.addEventListener('click', async () => {
+      const t = echoPlayer.getSnapshot().track;
+      const shareUrl = `${location.origin}${location.pathname}?track=${encodeURIComponent(t.id)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Track link copied to clipboard!');
+      } catch {
+        showToast(shareUrl, 'info', 4000);
+      }
+    });
+
+    sync(echoPlayer.getSnapshot());
+    echoPlayer.subscribe((_, snap) => sync(snap));
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio Player &amp; Equalizer — Echo Music</title>
+  <meta name="description" content="Full-screen Echo Music studio player with 5-band Web Audio equalizer, 4 live visualizers, playback speed, sleep timer, and queue manager." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .studio-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .deck-card {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .now-header {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 22px;
+      align-items: center;
+    }
+
+    .cover-stage {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    .cover-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 600ms var(--ease);
+    }
+
+    .cover-stage.is-playing img {
+      transform: scale(1.04);
+    }
+
+    .now-meta h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2.35rem);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+    }
+
+    .now-meta .artist {
+      font-size: 1.02rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .viz-stage {
+      position: relative;
+      background: rgba(6, 8, 13, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    #studioCanvas {
+      width: 100%;
+      height: 220px;
+      display: block;
+    }
+
+    .viz-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .transport-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .eq-panel {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .eq-sliders {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      padding: 14px 8px 6px;
+      background: rgba(6, 8, 13, 0.55);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eq-band input[type="range"] {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      height: 112px;
+      width: 24px;
+      accent-color: var(--accent-bright);
+      cursor: pointer;
+    }
+
+    .eq-val {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent-bright);
+    }
+
+    .eq-lbl {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .queue-panel {
+      padding: 20px;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 400px;
+      overflow-y: auto;
+      margin-top: 12px;
+    }
+
+    .queue-item {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background var(--t-fast), border-color var(--t-fast);
+    }
+
+    .queue-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .queue-item.active {
+      background: var(--accent-dim);
+      border-color: rgba(29, 185, 84, 0.4);
+    }
+
+    .queue-item img {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+
+    .kbd-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kbd-hint kbd {
+      font-family: var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+    }
+
+    @media (max-width: 960px) {
+      .studio-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .now-header {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .cover-stage {
+        max-width: 210px;
+        margin: 0 auto;
+      }
+      .meta-badges {
+        justify-content: center;
+      }
+      #studioCanvas {
+        height: 170px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page-main">
+    <div class="container">
+      <div class="studio-layout fade-up">
+        <div class="panel deck-card">
+          <div class="now-header">
+            <div class="cover-stage" id="coverStage">
+              <img id="coverImg" src="" alt="Track cover art" />
+            </div>
+            <div class="now-meta">
+              <h1 id="trackTitle">Loading...</h1>
+              <div class="artist" id="trackArtist">Echo Music</div>
+              <div class="meta-badges">
+                <span class="badge badge-accent" id="genreBadge">Synthwave</span>
+                <span class="badge" id="bpmBadge">-- BPM</span>
+                <span class="badge" id="keyBadge">--</span>
+                <span class="badge badge-cyan" id="sourceBadge">Studio Synth</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:flex-start">
+                <button type="button" class="btn btn-secondary btn-sm" id="likeBtn">Like</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="addPlBtn">+ Playlist</button>
+                <a href="qr-generator.html" class="btn btn-secondary btn-sm" id="qrBtn">QR Poster</a>
+                <button type="button" class="btn btn-ghost btn-sm" id="dlBtn">Download</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="viz-stage">
+            <canvas id="studioCanvas" aria-label="Studio audio visualizer"></canvas>
+            <div class="viz-controls">
+              <div class="chip-strip" style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="chip" data-viz="spectrum">Spectrum</button>
+                <button type="button" class="chip" data-viz="wave">Waveform</button>
+                <button type="button" class="chip" data-viz="mirror">Mirror</button>
+                <button type="button" class="chip" data-viz="radial">Radial</button>
+              </div>
+              <span class="subtle" id="corsHint" style="font-size:0.78rem">Web Audio FFT Active</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="seek-row">
+              <span id="curTime">0:00</span>
+              <input type="range" class="range" id="seekRange" min="0" max="1000" value="0" aria-label="Seek track position" />
+              <span id="durTime">0:00</span>
+            </div>
+          </div>
+
+          <div class="transport">
+            <div class="transport-main">
+              <button type="button" class="btn-icon" id="shuffleBtn" aria-label="Shuffle"></button>
+              <button type="button" class="btn-icon" id="prevBtn" aria-label="Previous track"></button>
+              <button type="button" class="btn-icon solid" id="playBtn" aria-label="Play or pause" style="width:56px;height:56px"></button>
+              <button type="button" class="btn-icon" id="nextBtn" aria-label="Next track"></button>
+              <button type="button" class="btn-icon" id="repeatBtn" aria-label="Repeat"></button>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <label style="font-size:0.8rem;color:var(--text-muted);display:flex;align-items:center;gap:6px">
+                Speed
+                <select id="speedSelect" class="select" style="width:auto;padding:5px 10px;font-size:0.82rem">
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                  <option value="1.5">1.5x</option>
+                </select>
+              </label>
+              <label style="font-size:0.8rem;color:var(--text-muted);display:flex;align-items:center;gap:6px">
+                Sleep
+                <select id="sleepSelect" class="select" style="width:auto;padding:5px 10px;font-size:0.82rem">
+                  <option value="0">Off</option>
+                  <option value="5">5 min</option>
+                  <option value="15">15 min</option>
+                  <option value="30">30 min</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="kbd-hint">
+            <span><kbd>Space</kbd> Play/Pause</span>
+            <span><kbd>←</kbd><kbd>→</kbd> Seek 5s</span>
+            <span><kbd>Shift+→</kbd> Next</span>
+            <span><kbd>M</kbd> Mute</span>
+            <span><kbd>L</kbd> Like</span>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <section class="panel eq-panel">
+            <div class="section-header" style="margin-bottom:0">
+              <div>
+                <h2 style="font-size:1.15rem">5-Band Equalizer</h2>
+                <p style="font-size:0.82rem">Live BiquadFilterNode shaping</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="resetEqBtn">Reset</button>
+            </div>
+            <div class="chip-strip" id="presetChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            <div class="eq-sliders" id="eqSliders"></div>
+          </section>
+
+          <section class="panel queue-panel">
+            <div class="section-header" style="margin-bottom:0">
+              <div>
+                <h2 style="font-size:1.15rem">Up Next</h2>
+                <p style="font-size:0.82rem" id="queueCount">0 tracks in queue</p>
+              </div>
+              <a href="track-player.html" class="btn btn-ghost btn-sm" id="quickLink">Mini View</a>
+            </div>
+            <div class="queue-list" id="queueList"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { CURATED_PLAYLISTS } from './assets/js/tracks.js';
+    import { getTrackById, getUserPlaylists, isLiked, toggleLike } from './assets/js/storage.js';
+    import { echoPlayer, EQ_BANDS, EQ_PRESETS } from './assets/js/player.js';
+    import { renderHeader, renderFooter, ICONS, escapeHtml, formatTime, openAddToPlaylistModal, showToast } from './assets/js/ui.js';
+
+    renderHeader('player');
+    echoPlayer.mountDock();
+    renderFooter();
+
+    const coverStage = document.getElementById('coverStage');
+    const coverImg = document.getElementById('coverImg');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const genreBadge = document.getElementById('genreBadge');
+    const bpmBadge = document.getElementById('bpmBadge');
+    const keyBadge = document.getElementById('keyBadge');
+    const sourceBadge = document.getElementById('sourceBadge');
+    const corsHint = document.getElementById('corsHint');
+    const curTime = document.getElementById('curTime');
+    const durTime = document.getElementById('durTime');
+    const seekRange = document.getElementById('seekRange');
+    const likeBtn = document.getElementById('likeBtn');
+    const addPlBtn = document.getElementById('addPlBtn');
+    const qrBtn = document.getElementById('qrBtn');
+    const quickLink = document.getElementById('quickLink');
+    const dlBtn = document.getElementById('dlBtn');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const playBtn = document.getElementById('playBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const repeatBtn = document.getElementById('repeatBtn');
+    const speedSelect = document.getElementById('speedSelect');
+    const sleepSelect = document.getElementById('sleepSelect');
+    const presetChips = document.getElementById('presetChips');
+    const eqSliders = document.getElementById('eqSliders');
+    const resetEqBtn = document.getElementById('resetEqBtn');
+    const queueList = document.getElementById('queueList');
+    const queueCount = document.getElementById('queueCount');
+
+    shuffleBtn.innerHTML = ICONS.shuffle;
+    prevBtn.innerHTML = ICONS.prev;
+    playBtn.innerHTML = ICONS.play;
+    nextBtn.innerHTML = ICONS.next;
+    repeatBtn.innerHTML = ICONS.repeat;
+
+    // Handle deep links: ?track=<id> | ?playlist=<id> | ?url=<audioUrl>
+    const params = new URLSearchParams(location.search);
+    const paramTrack = params.get('track');
+    const paramPlaylist = params.get('playlist');
+    const paramUrl = params.get('url');
+
+    if (paramPlaylist) {
+      const pl = [...CURATED_PLAYLISTS, ...getUserPlaylists()].find((p) => p.id === paramPlaylist);
+      if (pl && pl.trackIds.length) {
+        echoPlayer.loadTrack(pl.trackIds[0], { autoplay: false, queueIds: pl.trackIds });
+      }
+    } else if (paramTrack && getTrackById(paramTrack)) {
+      echoPlayer.loadTrack(paramTrack, { autoplay: false });
+    } else if (paramUrl && /^https?:\/\//i.test(paramUrl)) {
+      echoPlayer.loadTrack(
+        {
+          id: 'shared_url',
+          title: params.get('title') || 'Shared Audio Stream',
+          artist: params.get('artist') || 'External Link',
+          genre: 'Stream',
+          sourceType: 'url',
+          url: paramUrl,
+          cover: echoPlayer.getSnapshot().track.cover
+        },
+        { autoplay: false }
+      );
+    }
+
+    let vizMode = echoPlayer.getSnapshot().visualizer || 'spectrum';
+    echoPlayer.attachVisualizer(document.getElementById('studioCanvas'), () => vizMode);
+
+    document.querySelectorAll('[data-viz]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.viz === vizMode);
+      btn.addEventListener('click', () => {
+        vizMode = btn.dataset.viz;
+        echoPlayer.setVisualizer(vizMode);
+        document.querySelectorAll('[data-viz]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // EQ UI
+    function renderEq() {
+      const snap = echoPlayer.getSnapshot();
+      presetChips.innerHTML = '';
+      Object.keys(EQ_PRESETS).forEach((name) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `chip${snap.eqPreset === name ? ' active' : ''}`;
+        b.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+        b.addEventListener('click', () => {
+          echoPlayer.applyEqPreset(name);
+          renderEq();
+        });
+        presetChips.appendChild(b);
+      });
+
+      eqSliders.innerHTML = '';
+      EQ_BANDS.forEach((band, i) => {
+        const val = snap.eqGains[i] || 0;
+        const col = document.createElement('div');
+        col.className = 'eq-band';
+        col.innerHTML = `
+          <span class="eq-val">${val > 0 ? '+' : ''}${val}dB</span>
+          <input type="range" min="-12" max="12" step="1" value="${val}" aria-label="${band.label} equalizer gain" />
+          <span class="eq-lbl">${band.label}</span>
+        `;
+        const input = col.querySelector('input');
+        const label = col.querySelector('.eq-val');
+        input.addEventListener('input', () => {
+          const v = Number(input.value);
+          label.textContent = `${v > 0 ? '+' : ''}${v}dB`;
+          echoPlayer.setEqGain(i, v);
+          presetChips.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+        });
+        eqSliders.appendChild(col);
+      });
+    }
+
+    resetEqBtn.addEventListener('click', () => {
+      echoPlayer.applyEqPreset('flat');
+      renderEq();
+      showToast('Equalizer reset to Flat', 'info', 1600);
+    });
+
+    function renderQueue() {
+      const snap = echoPlayer.getSnapshot();
+      const tracks = echoPlayer.getQueueTracks();
+      queueCount.textContent = `${tracks.length} tracks in queue`;
+      queueList.innerHTML = '';
+      tracks.forEach((t) => {
+        const active = snap.track?.id === t.id;
+        const row = document.createElement('div');
+        row.className = `queue-item${active ? ' active' : ''}`;
+        row.innerHTML = `
+          <img src="${escapeHtml(t.cover)}" alt="" />
+          <div style="min-width:0">
+            <div class="track-title" style="font-size:0.88rem">${escapeHtml(t.title)}</div>
+            <div class="track-artist" style="font-size:0.78rem">${escapeHtml(t.artist)}</div>
+          </div>
+          <span class="track-duration">${t.duration ? formatTime(t.duration) : 'LIVE'}</span>
+        `;
+        row.addEventListener('click', () => echoPlayer.loadTrack(t, { autoplay: true }));
+        queueList.appendChild(row);
+      });
+    }
+
+    function syncUI(snap) {
+      const t = snap.track;
+      if (!t) return;
+      coverImg.src = t.cover;
+      coverStage.classList.toggle('is-playing', snap.isPlaying);
+      trackTitle.textContent = t.title;
+      trackArtist.textContent = t.artist;
+      genreBadge.textContent = t.genre || 'Echo';
+      bpmBadge.textContent = t.bpm ? `${t.bpm} BPM` : 'Custom';
+      keyBadge.textContent = t.key || t.album || 'Studio';
+      sourceBadge.textContent =
+        t.sourceType === 'upload' ? 'Local Upload' : t.sourceType === 'url' ? 'External Stream' : 'Web Audio Synth';
+      corsHint.textContent = snap.isCorsBlocked
+        ? 'External stream (ambient visualizer mode)'
+        : snap.isPlaying
+          ? 'Web Audio FFT & 5-Band EQ Active'
+          : 'Ready — Press Play for Live FFT';
+
+      const dur = snap.duration || 0;
+      const cur = snap.currentTime || 0;
+      curTime.textContent = formatTime(cur);
+      durTime.textContent = dur ? formatTime(dur) : 'LIVE';
+      seekRange.value = dur ? Math.round((cur / dur) * 1000) : 0;
+
+      playBtn.innerHTML = snap.isPlaying ? ICONS.pause : ICONS.play;
+      shuffleBtn.classList.toggle('active', snap.shuffle);
+      repeatBtn.classList.toggle('active', snap.repeat !== 'none');
+      const liked = isLiked(t.id);
+      likeBtn.textContent = liked ? 'Liked' : 'Like';
+      likeBtn.className = liked ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      qrBtn.href = `qr-generator.html?track=${encodeURIComponent(t.id)}`;
+      quickLink.href = `track-player.html?track=${encodeURIComponent(t.id)}`;
+    }
+
+    playBtn.addEventListener('click', () => echoPlayer.togglePlay());
+    prevBtn.addEventListener('click', () => echoPlayer.prevTrack());
+    nextBtn.addEventListener('click', () => echoPlayer.nextTrack(false));
+    shuffleBtn.addEventListener('click', () => echoPlayer.toggleShuffle());
+    repeatBtn.addEventListener('click', () => echoPlayer.cycleRepeat());
+    seekRange.addEventListener('input', () => echoPlayer.seekPercent(Number(seekRange.value) / 1000));
+    likeBtn.addEventListener('click', () => {
+      const t = echoPlayer.getSnapshot().track;
+      if (!t) return;
+      const added = toggleLike(t.id);
+      showToast(added ? `Saved "${t.title}" to Likes` : `Removed from Likes`, 'info', 1600);
+      syncUI(echoPlayer.getSnapshot());
+    });
+    addPlBtn.addEventListener('click', () => {
+      const t = echoPlayer.getSnapshot().track;
+      if (t) openAddToPlaylistModal(t);
+    });
+    dlBtn.addEventListener('click', () => echoPlayer.downloadCurrentTrack());
+    speedSelect.addEventListener('change', () => echoPlayer.setPlaybackRate(Number(speedSelect.value)));
+
+    let sleepTimer = null;
+    sleepSelect.addEventListener('change', () => {
+      clearTimeout(sleepTimer);
+      const mins = Number(sleepSelect.value);
+      if (mins > 0) {
+        sleepTimer = setTimeout(() => {
+          if (echoPlayer.getSnapshot().isPlaying) echoPlayer.togglePlay();
+          showToast('Sleep timer paused playback.', 'info');
+          sleepSelect.value = '0';
+        }, mins * 60 * 1000);
+        showToast(`Sleep timer set for ${mins} minutes.`, 'info', 2000);
+      }
+    });
+
+    renderEq();
+    renderQueue();
+    syncUI(echoPlayer.getSnapshot());
+    echoPlayer.subscribe((ev, snap) => {
+      syncUI(snap);
+      if (['loaded', 'queue', 'play', 'pause'].includes(ev)) renderQueue();
+      if (ev === 'eq') renderEq();
+    });
+  </script>
+</body>
+
+</html>

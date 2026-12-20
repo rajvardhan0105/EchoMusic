@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account — Echo Music</title>
+  <meta name="description" content="Sign in or create a local browser account for Echo Music to personalize your profile and playlists, or continue immediately as a guest." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .auth-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .aurora {
+      position: fixed;
+      inset: -40%;
+      background: conic-gradient(from 0deg, rgba(29, 185, 84, 0.14), rgba(34, 211, 238, 0.12), rgba(167, 139, 250, 0.12), rgba(29, 185, 84, 0.14));
+      filter: blur(80px);
+      animation: spinSlow 28s linear infinite;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 34px 30px;
+      background: rgba(13, 16, 25, 0.84);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      backdrop-filter: blur(26px);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .auth-tab {
+      padding: 9px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .auth-tab.active {
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+    }
+
+    .auth-msg {
+      font-size: 0.86rem;
+      min-height: 1.2rem;
+      color: var(--amber);
+    }
+
+    .auth-msg.ok { color: var(--accent-bright); }
+    .auth-msg.err { color: #fda4af; }
+
+    .auth-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+
+<body class="no-nav no-dock">
+  <div class="aurora" aria-hidden="true"></div>
+  <main class="auth-shell">
+    <section class="auth-card fade-up">
+      <div style="text-align:center">
+        <a href="index.html" class="brand" style="justify-content:center;font-size:1.55rem">
+          <span class="brand-mark" style="width:40px;height:40px">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="9" width="3" height="6" rx="1.5"/><rect x="7" y="5" width="3" height="14" rx="1.5"/><rect x="12" y="2" width="3" height="20" rx="1.5"/><rect x="17" y="7" width="3" height="10" rx="1.5"/></svg>
+          </span>
+          <span>Echo<span style="color:var(--accent-bright)">Music</span></span>
+        </a>
+        <p class="muted" style="margin-top:8px;font-size:0.92rem">Personalize your library, likes &amp; playlists</p>
+      </div>
+
+      <div id="signedInBox" hidden style="display:flex;flex-direction:column;gap:12px;text-align:center">
+        <p class="muted">You are currently signed in as <strong id="currentUserName" style="color:var(--text)"></strong>.</p>
+        <a href="profile.html" class="btn btn-primary">Go to Profile</a>
+        <a href="index.html" class="btn btn-secondary">Back to Home</a>
+        <button type="button" class="btn btn-danger btn-sm" id="signOutBtn">Sign Out</button>
+      </div>
+
+      <div id="authFormsWrap">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-mode="signin">Sign In</button>
+          <button type="button" class="auth-tab" data-mode="signup">Create Account</button>
+        </div>
+
+        <form id="signinForm" style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+          <div class="field">
+            <label for="siEmail">Email</label>
+            <input id="siEmail" class="input" type="email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="siPassword">Password</label>
+            <input id="siPassword" class="input" type="password" placeholder="Your password" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Sign In</button>
+        </form>
+
+        <form id="signupForm" hidden style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+          <div class="field">
+            <label for="suName">Display Name</label>
+            <input id="suName" class="input" type="text" placeholder="e.g. Alex Rivera" required maxlength="40" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="suEmail">Email</label>
+            <input id="suEmail" class="input" type="email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="suPassword">Password (6+ characters)</label>
+            <input id="suPassword" class="input" type="password" placeholder="Create a password" minlength="6" required autocomplete="new-password" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%">Create Local Account</button>
+        </form>
+
+        <p id="authMsg" class="auth-msg" role="status" aria-live="polite" style="margin-top:10px"></p>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+          <button type="button" class="btn btn-secondary" id="guestBtn" style="width:100%">Continue as Guest</button>
+          <a href="index.html" class="btn btn-ghost btn-sm" style="align-self:center">← Back to Echo Music</a>
+        </div>
+      </div>
+
+      <div class="auth-note">
+        Echo Music runs 100% client-side on static hosting. Local accounts use random-salted SHA-256 hashing via the Web Crypto API and stay exclusively inside this browser.
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { getSession, signInAccount, registerAccount, continueAsGuest, signOut } from './assets/js/storage.js';
+
+    const signedInBox = document.getElementById('signedInBox');
+    const currentUserName = document.getElementById('currentUserName');
+    const authFormsWrap = document.getElementById('authFormsWrap');
+    const signinForm = document.getElementById('signinForm');
+    const signupForm = document.getElementById('signupForm');
+    const authMsg = document.getElementById('authMsg');
+
+    function syncSession() {
+      const s = getSession();
+      if (s && s.mode === 'account') {
+        signedInBox.hidden = false;
+        authFormsWrap.hidden = true;
+        currentUserName.textContent = `${s.name} (${s.email})`;
+      } else {
+        signedInBox.hidden = true;
+        authFormsWrap.hidden = false;
+      }
+    }
+
+    document.getElementById('signOutBtn').addEventListener('click', () => {
+      signOut();
+      syncSession();
+    });
+
+    document.querySelectorAll('.auth-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isIn = btn.dataset.mode === 'signin';
+        document.querySelectorAll('.auth-tab').forEach((b) => b.classList.toggle('active', b === btn));
+        signinForm.hidden = !isIn;
+        signupForm.hidden = isIn;
+        authMsg.textContent = '';
+      });
+    });
+
+    signinForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = '';
+      try {
+        await signInAccount({
+          email: document.getElementById('siEmail').value,
+          password: document.getElementById('siPassword').value
+        });
+        authMsg.className = 'auth-msg ok';
+        authMsg.textContent = 'Signed in! Redirecting to Echo Music...';
+        setTimeout(() => { location.href = 'index.html'; }, 700);
+      } catch (err) {
+        authMsg.className = 'auth-msg err';
+        authMsg.textContent = err.message;
+      }
+    });
+
+    signupForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authMsg.textContent = '';
+      try {
+        await registerAccount({
+          name: document.getElementById('suName').value,
+          email: document.getElementById('suEmail').value,
+          password: document.getElementById('suPassword').value
+        });
+        authMsg.className = 'auth-msg ok';
+        authMsg.textContent = 'Account created! Redirecting...';
+        setTimeout(() => { location.href = 'index.html'; }, 700);
+      } catch (err) {
+        authMsg.className = 'auth-msg err';
+        authMsg.textContent = err.message;
+      }
+    });
+
+    document.getElementById('guestBtn').addEventListener('click', () => {
+      continueAsGuest();
+      location.href = 'index.html';
+    });
+
+    syncSession();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Upload Studio — Echo Music</title>
+  <meta name="description" content="Upload MP3, WAV, OGG, M4A, or FLAC audio files into persistent browser IndexedDB storage or add external audio stream URLs." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .upload-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .upload-panel {
+      padding: 26px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      padding: 8px 16px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all var(--t-fast);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+    }
+
+    .dropzone {
+      border: 2px dashed rgba(29, 185, 84, 0.48);
+      border-radius: 18px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(29, 185, 84, 0.03);
+      transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      background: rgba(29, 185, 84, 0.1);
+      border-color: var(--accent-bright);
+      transform: translateY(-1px);
+    }
+
+    .dropzone-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .preview-audio {
+      width: 100%;
+      margin-top: 14px;
+      height: 40px;
+      border-radius: 10px;
+    }
+
+    .library-item {
+      display: grid;
+      grid-template-columns: 50px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    .library-item img {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .cover-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .cover-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border-strong);
+      background: #0d1018;
+    }
+
+    @media (max-width: 900px) {
+      .upload-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page-main">
+    <div class="container">
+      <div class="page-hero fade-up">
+        <h1>Upload <span class="gradient-text">Studio</span></h1>
+        <p>Import your own audio files directly into persistent browser storage (IndexedDB) — no backend server needed — or register external streaming URLs.</p>
+      </div>
+
+      <div class="upload-grid fade-up">
+        <section class="panel upload-panel">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="file">Audio File</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="url">External URL</button>
+          </div>
+
+          <!-- Local File Upload Tab -->
+          <form id="fileForm">
+            <label for="audioFileInput" class="dropzone" id="dropzone" tabindex="0">
+              <div class="dropzone-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              </div>
+              <strong id="dropTitle">Drag &amp; drop an audio file or click to browse</strong>
+              <span class="subtle" id="dropMeta" style="font-size:0.84rem">Supports MP3, WAV, OGG, M4A, FLAC, AAC, WebM</span>
+              <input type="file" id="audioFileInput" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac,.webm,audio/*" class="sr-only" />
+            </label>
+
+            <audio id="previewAudio" class="preview-audio" controls hidden></audio>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="upTitle">Track Title</label>
+                <input id="upTitle" class="input" type="text" placeholder="e.g. Sunset Demo" required maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="upArtist">Artist</label>
+                <input id="upArtist" class="input" type="text" placeholder="e.g. Your Name" maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="upAlbum">Album</label>
+                <input id="upAlbum" class="input" type="text" placeholder="My Uploads" maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="upGenre">Genre</label>
+                <select id="upGenre" class="select">
+                  <option value="Custom">Custom</option>
+                  <option value="Synthwave">Synthwave</option>
+                  <option value="Lo-Fi Chill">Lo-Fi Chill</option>
+                  <option value="Ambient">Ambient</option>
+                  <option value="Deep House">Deep House</option>
+                  <option value="Focus Piano">Focus Piano</option>
+                  <option value="Pop">Pop</option>
+                  <option value="Hip-Hop">Hip-Hop</option>
+                  <option value="Acoustic">Acoustic</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="cover-preview-row">
+              <img id="coverThumb" class="cover-thumb" src="" alt="Cover preview" />
+              <div style="flex:1">
+                <label for="coverFileInput" class="btn btn-secondary btn-sm" style="cursor:pointer">Optional Cover Art</label>
+                <input type="file" id="coverFileInput" accept="image/*" class="sr-only" />
+                <p class="subtle" style="font-size:0.78rem;margin-top:4px">Auto-generates geometric cover art if skipped.</p>
+              </div>
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <button type="submit" class="btn btn-primary" id="saveUploadBtn">Save to My Library</button>
+              <span class="muted" id="uploadStatus" style="font-size:0.86rem"></span>
+            </div>
+          </form>
+
+          <!-- External URL Tab -->
+          <form id="urlForm" hidden>
+            <div class="field">
+              <label for="extUrl">Direct Audio URL (HTTPS recommended)</label>
+              <input id="extUrl" class="input" type="url" placeholder="https://example.com/track.mp3" required />
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="extTitle">Track Title</label>
+                <input id="extTitle" class="input" type="text" placeholder="Track title" required maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="extArtist">Artist</label>
+                <input id="extArtist" class="input" type="text" placeholder="Artist name" maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="extGenre">Genre</label>
+                <select id="extGenre" class="select">
+                  <option value="Custom">Custom</option>
+                  <option value="Synthwave">Synthwave</option>
+                  <option value="Lo-Fi Chill">Lo-Fi Chill</option>
+                  <option value="Ambient">Ambient</option>
+                  <option value="Deep House">Deep House</option>
+                  <option value="Pop">Pop</option>
+                  <option value="Indie">Indie</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="extCover">Cover Image URL (optional)</label>
+                <input id="extCover" class="input" type="url" placeholder="https://..." />
+              </div>
+            </div>
+            <p class="subtle" style="font-size:0.8rem;margin-top:12px">
+              External streams play cleanly even without CORS headers. For full 5-band EQ and FFT waveforms, upload a local audio file instead.
+            </p>
+            <div style="margin-top:20px">
+              <button type="submit" class="btn btn-primary">Add Stream to Library</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel upload-panel">
+          <div class="section-header" style="margin-bottom:14px">
+            <div>
+              <h2 style="font-size:1.25rem">Your Added Tracks</h2>
+              <p id="addedCount" style="font-size:0.84rem">Stored locally in this browser</p>
+            </div>
+          </div>
+          <div id="addedList" style="display:flex;flex-direction:column;gap:10px"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { generateCoverArt } from './assets/js/tracks.js';
+    import {
+      saveUploadedTrack,
+      getUploadMetas,
+      deleteUploadedTrack,
+      addExternalTrack,
+      getExternalTracks,
+      deleteExternalTrack,
+      getProfile
+    } from './assets/js/storage.js';
+    import { echoPlayer } from './assets/js/player.js';
+    import { renderHeader, renderFooter, ICONS, escapeHtml, formatBytes, formatTime, showToast } from './assets/js/ui.js';
+
+    renderHeader('upload');
+    echoPlayer.mountDock();
+    renderFooter();
+
+    const defaultCover = generateCoverArt({ title: 'Upload', seed: 701, palette: ['#1ed760', '#a78bfa', '#111327'], motif: 'prism' });
+    const coverThumb = document.getElementById('coverThumb');
+    coverThumb.src = defaultCover;
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const fileForm = document.getElementById('fileForm');
+    const urlForm = document.getElementById('urlForm');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isFile = btn.dataset.tab === 'file';
+        tabBtns.forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-selected', String(b === btn));
+        });
+        fileForm.hidden = !isFile;
+        urlForm.hidden = isFile;
+      });
+    });
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('audioFileInput');
+    const dropTitle = document.getElementById('dropTitle');
+    const dropMeta = document.getElementById('dropMeta');
+    const previewAudio = document.getElementById('previewAudio');
+    const upTitle = document.getElementById('upTitle');
+    const upArtist = document.getElementById('upArtist');
+    const upAlbum = document.getElementById('upAlbum');
+    const upGenre = document.getElementById('upGenre');
+    const coverFileInput = document.getElementById('coverFileInput');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const addedList = document.getElementById('addedList');
+    const addedCount = document.getElementById('addedCount');
+
+    upArtist.value = getProfile().name || '';
+
+    let selectedFile = null;
+    let previewUrl = null;
+    let detectedDuration = 0;
+    let customCoverData = '';
+
+    function isValidAudioFile(file) {
+      if (!file) return false;
+      if (file.type && file.type.startsWith('audio/')) return true;
+      return /\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(file.name);
+    }
+
+    function selectAudioFile(file) {
+      if (!isValidAudioFile(file)) {
+        showToast('Please select a valid audio file (MP3, WAV, OGG, M4A, FLAC, AAC).', 'error');
+        return;
+      }
+      selectedFile = file;
+      dropTitle.textContent = file.name;
+      dropMeta.textContent = `${formatBytes(file.size)} • ${file.type || 'Audio file'}`;
+      if (!upTitle.value.trim()) {
+        upTitle.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(file);
+      previewAudio.src = previewUrl;
+      previewAudio.hidden = false;
+      previewAudio.onloadedmetadata = () => {
+        detectedDuration = previewAudio.duration || 0;
+        dropMeta.textContent = `${formatBytes(file.size)} • ${formatTime(detectedDuration)}`;
+      };
+    }
+
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length) selectAudioFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) selectAudioFile(fileInput.files[0]);
+    });
+
+    coverFileInput.addEventListener('change', () => {
+      const f = coverFileInput.files[0];
+      if (!f || !f.type.startsWith('image/')) return;
+      const img = new Image();
+      const url = URL.createObjectURL(f);
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 400;
+        c.height = 400;
+        const ctx = c.getContext('2d');
+        const scale = Math.max(400 / img.width, 400 / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (400 - w) / 2, (400 - h) / 2, w, h);
+        customCoverData = c.toDataURL('image/jpeg', 0.85);
+        coverThumb.src = customCoverData;
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    });
+
+    fileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedFile) {
+        showToast('Please choose an audio file first.', 'error');
+        return;
+      }
+      uploadStatus.textContent = 'Saving to IndexedDB...';
+      try {
+        const meta = await saveUploadedTrack({
+          file: selectedFile,
+          title: upTitle.value,
+          artist: upArtist.value,
+          album: upAlbum.value,
+          genre: upGenre.value,
+          duration: detectedDuration,
+          coverData: customCoverData
+        });
+        showToast(`Saved "${meta.title}" to your library!`);
+        uploadStatus.textContent = 'Saved! Ready to play anywhere.';
+        selectedFile = null;
+        customCoverData = '';
+        detectedDuration = 0;
+        coverThumb.src = defaultCover;
+        fileForm.reset();
+        upArtist.value = getProfile().name || '';
+        dropTitle.textContent = 'Drag & drop an audio file or click to browse';
+        dropMeta.textContent = 'Supports MP3, WAV, OGG, M4A, FLAC, AAC, WebM';
+        previewAudio.hidden = true;
+        previewAudio.src = '';
+        renderAdded();
+      } catch (err) {
+        uploadStatus.textContent = '';
+        showToast(err.message || 'Failed to save upload.', 'error');
+      }
+    });
+
+    urlForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      try {
+        const track = addExternalTrack({
+          url: document.getElementById('extUrl').value,
+          title: document.getElementById('extTitle').value,
+          artist: document.getElementById('extArtist').value,
+          genre: document.getElementById('extGenre').value,
+          cover: document.getElementById('extCover').value
+        });
+        showToast(`Added "${track.title}" stream!`);
+        urlForm.reset();
+        renderAdded();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    function renderAdded() {
+      const items = [...getUploadMetas(), ...getExternalTracks()];
+      addedCount.textContent = `${items.length} custom track${items.length === 1 ? '' : 's'} saved locally`;
+      addedList.innerHTML = '';
+      if (!items.length) {
+        addedList.innerHTML = `
+          <div class="empty-state" style="padding:32px 16px">
+            <strong style="color:var(--text)">No uploads yet</strong>
+            <span style="font-size:0.86rem">Drop an audio file on the left to build your offline collection.</span>
+          </div>
+        `;
+        return;
+      }
+      items.forEach((t) => {
+        const row = document.createElement('div');
+        row.className = 'library-item';
+        row.innerHTML = `
+          <img src="${escapeHtml(t.cover)}" alt="" />
+          <div style="min-width:0">
+            <div class="track-title" style="font-size:0.9rem">${escapeHtml(t.title)}</div>
+            <div class="track-artist" style="font-size:0.78rem">${escapeHtml(t.artist)} • ${t.sourceType === 'upload' ? formatBytes(t.fileSize) : 'External URL'}</div>
+          </div>
+          <div style="display:flex;gap:2px">
+            <button type="button" class="btn-icon solid" data-act="play" style="width:32px;height:32px" aria-label="Play">${ICONS.play}</button>
+            <a href="qr-generator.html?track=${encodeURIComponent(t.id)}" class="btn-icon" aria-label="Share QR">${ICONS.qr}</a>
+            <button type="button" class="btn-icon" data-act="del" aria-label="Delete">${ICONS.trash}</button>
+          </div>
+        `;
+        row.querySelector('[data-act="play"]').addEventListener('click', () => echoPlayer.loadTrack(t, { autoplay: true }));
+        row.querySelector('[data-act="del"]').addEventListener('click', async () => {
+          if (t.sourceType === 'upload') await deleteUploadedTrack(t.id);
+          else deleteExternalTrack(t.id);
+          showToast(`Removed "${t.title}"`, 'info');
+          renderAdded();
+        });
+        addedList.appendChild(row);
+      });
+    }
+
+    renderAdded();
+  </script>
+</body>
+
+</html>

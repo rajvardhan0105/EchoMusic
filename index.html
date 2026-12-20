@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Echo Music — Hear the Future</title>
+  <meta name="description" content="Explore, synthesize, upload, visualize, and share music via scannable QR codes with Echo Music — a zero-dependency Web Audio studio." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: center;
+      padding: 28px 0 42px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: var(--radius-full);
+      background: var(--accent-dim);
+      border: 1px solid rgba(29, 185, 84, 0.3);
+      color: var(--accent-bright);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero-eyebrow .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-bright);
+      box-shadow: 0 0 10px var(--accent-bright);
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5.2vw, 4.1rem);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      margin-bottom: 16px;
+    }
+
+    .hero-sub {
+      color: var(--text-secondary);
+      font-size: 1.06rem;
+      max-width: 500px;
+      margin-bottom: 26px;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .hero-metrics {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .hero-metric strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--text);
+    }
+
+    .hero-metric span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .studio-card {
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .studio-card::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(140deg, rgba(29, 185, 84, 0.35), transparent 40%, rgba(34, 211, 238, 0.25));
+      z-index: -1;
+      opacity: 0.55;
+    }
+
+    .studio-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .studio-now {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .studio-now img {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .studio-now h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .studio-now p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #heroCanvas {
+      width: 100%;
+      height: 210px;
+      display: block;
+      border-radius: 14px;
+      background: rgba(6, 8, 13, 0.78);
+      border: 1px solid var(--border);
+    }
+
+    .studio-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .viz-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    .feature-card {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: transform var(--t-fast), border-color var(--t-fast);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+      margin-bottom: 12px;
+      border: 1px solid rgba(29, 185, 84, 0.25);
+    }
+
+    .feature-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .feature-card p {
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+    }
+
+    .section-block {
+      margin-top: 48px;
+    }
+
+    @media (max-width: 920px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding-top: 16px;
+      }
+      #heroCanvas {
+        height: 170px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page-main">
+    <div class="container">
+      <section class="hero fade-up">
+        <div>
+          <div class="hero-eyebrow"><span class="dot"></span> Web Audio Studio • 100% Client-Side</div>
+          <h1>Hear the <span class="gradient-text">Future</span> of Music Sharing</h1>
+          <p class="hero-sub">
+            Stream original synthesized tracks instantly, upload your own audio offline via IndexedDB, shape sound with a 5-band equalizer, and share scannable QR posters.
+          </p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary" id="heroPlayBtn">
+              <span id="heroPlayIcon"></span>
+              <span id="heroPlayLabel">Listen Now</span>
+            </button>
+            <a href="feed.html" class="btn btn-secondary">Explore Discover</a>
+            <a href="player.html" class="btn btn-ghost">Open Studio EQ</a>
+          </div>
+          <div class="hero-metrics">
+            <div class="hero-metric"><strong id="statTracks">10</strong><span>Built-in &amp; Library Tracks</span></div>
+            <div class="hero-metric"><strong>5-Band</strong><span>Web Audio Equalizer</span></div>
+            <div class="hero-metric"><strong>Offline</strong><span>IndexedDB + Pure QR</span></div>
+          </div>
+        </div>
+
+        <div class="panel studio-card">
+          <div class="studio-top">
+            <div class="studio-now">
+              <img id="heroCover" src="" alt="Now playing cover" />
+              <div style="min-width:0">
+                <h3 id="heroTitle">Neon Drift</h3>
+                <p id="heroArtist">Echo Originals</p>
+              </div>
+            </div>
+            <span class="badge badge-cyan" id="heroBadge">Synthwave</span>
+          </div>
+          <canvas id="heroCanvas" aria-label="Real-time audio visualizer"></canvas>
+          <div class="studio-toolbar">
+            <div class="viz-pills" role="group" aria-label="Visualizer mode">
+              <button type="button" class="chip active" data-viz="spectrum">Spectrum</button>
+              <button type="button" class="chip" data-viz="wave">Wave</button>
+              <button type="button" class="chip" data-viz="mirror">Mirror</button>
+              <button type="button" class="chip" data-viz="radial">Radial</button>
+            </div>
+            <a href="qr-generator.html" class="btn btn-secondary btn-sm" id="heroQrLink">Share QR</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-block fade-up">
+        <div class="section-header">
+          <div>
+            <h2>Curated Playlists</h2>
+            <p>Jump straight into mood-matched sessions synthesized directly in your browser.</p>
+          </div>
+          <a href="feed.html" class="btn btn-ghost btn-sm">Browse all →</a>
+        </div>
+        <div class="playlist-grid" id="playlistGrid"></div>
+      </section>
+
+      <section class="section-block fade-up">
+        <div class="section-header">
+          <div>
+            <h2>Featured Tracks</h2>
+            <p>Zero broken links, zero ads, instant Web Audio FFT reactivity.</p>
+          </div>
+          <a href="upload.html" class="btn btn-secondary btn-sm">Upload Your Track</a>
+        </div>
+        <div class="track-grid" id="featuredGrid"></div>
+      </section>
+
+      <section class="section-block fade-up">
+        <div class="section-header">
+          <div>
+            <h2>Built for Listening &amp; Creating</h2>
+            <p>Every tool runs smoothly right on static hosting with no backend required.</p>
+          </div>
+        </div>
+        <div class="features-grid">
+          <a href="player.html" class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h4v7H4zM10 9h4v12h-4zM16 4h4v17h-4z"/></svg>
+            </div>
+            <h3>Studio Equalizer &amp; Visualizer</h3>
+            <p>Tune 5 frequency bands with presets, switch 4 real-time canvas visualizers, and manage your Up Next queue.</p>
+          </a>
+          <a href="upload.html" class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            </div>
+            <h3>Persistent Local Uploads</h3>
+            <p>Drop MP3, WAV, OGG, M4A, or FLAC files straight into browser IndexedDB storage — or add external stream URLs.</p>
+          </a>
+          <a href="qr-generator.html" class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3"/></svg>
+            </div>
+            <h3>Pure-JS QR Poster Studio</h3>
+            <p>Generate crisp, high-contrast scannable QR codes offline and download styled track share posters as PNG or SVG.</p>
+          </a>
+          <a href="profile.html" class="feature-card">
+            <div class="feature-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            </div>
+            <h3>Personal Library &amp; Backup</h3>
+            <p>Manage likes, custom playlists, listening stats, and history — and export or import your library JSON anytime.</p>
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { CURATED_PLAYLISTS } from './assets/js/tracks.js';
+    import { getAllTracks } from './assets/js/storage.js';
+    import { echoPlayer } from './assets/js/player.js';
+    import { renderHeader, renderFooter, buildTrackCard, ICONS, escapeHtml } from './assets/js/ui.js';
+
+    renderHeader('home');
+    echoPlayer.mountDock();
+    renderFooter();
+
+    const heroCanvas = document.getElementById('heroCanvas');
+    const heroPlayBtn = document.getElementById('heroPlayBtn');
+    const heroPlayIcon = document.getElementById('heroPlayIcon');
+    const heroPlayLabel = document.getElementById('heroPlayLabel');
+    const heroCover = document.getElementById('heroCover');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroArtist = document.getElementById('heroArtist');
+    const heroBadge = document.getElementById('heroBadge');
+    const heroQrLink = document.getElementById('heroQrLink');
+    const playlistGrid = document.getElementById('playlistGrid');
+    const featuredGrid = document.getElementById('featuredGrid');
+    const statTracks = document.getElementById('statTracks');
+
+    let vizMode = echoPlayer.getSnapshot().visualizer || 'spectrum';
+    echoPlayer.attachVisualizer(heroCanvas, () => vizMode);
+
+    document.querySelectorAll('[data-viz]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.viz === vizMode);
+      btn.addEventListener('click', () => {
+        vizMode = btn.dataset.viz;
+        echoPlayer.setVisualizer(vizMode);
+        document.querySelectorAll('[data-viz]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    function syncHero(snap) {
+      const t = snap.track;
+      if (!t) return;
+      heroCover.src = t.cover;
+      heroTitle.textContent = t.title;
+      heroArtist.textContent = t.artist;
+      heroBadge.textContent = t.genre || 'Echo';
+      heroQrLink.href = `qr-generator.html?track=${encodeURIComponent(t.id)}`;
+      heroPlayIcon.innerHTML = snap.isPlaying ? ICONS.pause : ICONS.play;
+      heroPlayLabel.textContent = snap.isPlaying ? 'Pause' : 'Listen Now';
+    }
+
+    heroPlayBtn.addEventListener('click', () => echoPlayer.togglePlay());
+
+    function renderPlaylists() {
+      playlistGrid.innerHTML = '';
+      CURATED_PLAYLISTS.forEach((pl) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'playlist-card';
+        card.innerHTML = `
+          <img src="${escapeHtml(pl.cover)}" alt="" loading="lazy" />
+          <div class="playlist-card-info">
+            <div class="playlist-card-title">${escapeHtml(pl.title)}</div>
+            <div class="playlist-card-sub">${pl.trackIds.length} curated tracks</div>
+          </div>
+          <span class="btn-icon solid" style="width:34px;height:34px">${ICONS.play}</span>
+        `;
+        card.addEventListener('click', () => {
+          echoPlayer.loadTrack(pl.trackIds[0], { autoplay: true, queueIds: pl.trackIds });
+        });
+        playlistGrid.appendChild(card);
+      });
+    }
+
+    function renderFeatured() {
+      const tracks = getAllTracks();
+      const snap = echoPlayer.getSnapshot();
+      statTracks.textContent = tracks.length;
+      featuredGrid.innerHTML = '';
+      tracks.slice(0, 8).forEach((track) => {
+        featuredGrid.appendChild(
+          buildTrackCard(track, {
+            activeTrackId: snap.track?.id,
+            isPlaying: snap.isPlaying,
+            onPlay: (t) => echoPlayer.loadTrack(t, { autoplay: true, queueIds: tracks.map((x) => x.id) })
+          })
+        );
+      });
+    }
+
+    renderPlaylists();
+    renderFeatured();
+    syncHero(echoPlayer.getSnapshot());
+
+    echoPlayer.subscribe((ev, snap) => {
+      syncHero(snap);
+      if (['play', 'pause', 'loaded', 'loading'].includes(ev)) renderFeatured();
+    });
+    window.addEventListener('echo:library-updated', renderFeatured);
+  </script>
+</body>
+
+</html>

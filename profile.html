@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile &amp; Library — Echo Music</title>
+  <meta name="description" content="Manage your Echo Music listener profile, avatar, favorites, custom playlists, uploads, listening history, and JSON library backups." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .profile-banner {
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .avatar-large {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid var(--accent-bright);
+      box-shadow: 0 0 28px rgba(29, 185, 84, 0.35);
+      flex-shrink: 0;
+    }
+
+    .profile-info {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .profile-info h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      line-height: 1.1;
+    }
+
+    .profile-handle {
+      color: var(--accent-bright);
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-top: 3px;
+    }
+
+    .profile-bio {
+      color: var(--text-secondary);
+      margin-top: 8px;
+      max-width: 560px;
+      font-size: 0.92rem;
+    }
+
+    .profile-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 26px 0 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .avatar-picker {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .avatar-opt {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      background: transparent;
+    }
+
+    .avatar-opt.selected {
+      border-color: var(--accent-bright);
+      transform: scale(1.06);
+    }
+
+    .pl-manage-card {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pl-manage-head {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .pl-manage-head img {
+      width: 60px;
+      height: 60px;
+      border-radius: 12px;
+      object-fit: cover;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page-main">
+    <div class="container">
+      <section class="panel profile-banner fade-up">
+        <img id="avatarImg" class="avatar-large" src="" alt="User avatar" />
+        <div class="profile-info">
+          <h1 id="profileName">Echo Listener</h1>
+          <div class="profile-handle" id="profileHandle">@echolistener</div>
+          <p class="profile-bio" id="profileBio"></p>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="editProfileBtn">Edit Profile</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="exportBtn">Export JSON</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+            Import JSON
+            <input type="file" id="importInput" accept="application/json" class="sr-only" />
+          </label>
+          <a href="login.html" class="btn btn-ghost btn-sm" id="authBtn">Account</a>
+        </div>
+      </section>
+
+      <section class="stat-grid fade-up" aria-label="Listening statistics">
+        <div class="stat-card">
+          <div class="stat-value" id="statPlays">0</div>
+          <div class="stat-label">Tracks Played</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statTime">0m</div>
+          <div class="stat-label">Listening Time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statLikes">0</div>
+          <div class="stat-label">Liked Songs</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statPlaylists">0</div>
+          <div class="stat-label">Custom Playlists</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statUploads">0</div>
+          <div class="stat-label">Added Tracks</div>
+        </div>
+      </section>
+
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="chip active" data-tab="favorites">Favorites</button>
+        <button type="button" class="chip" data-tab="playlists">My Playlists</button>
+        <button type="button" class="chip" data-tab="uploads">My Uploads</button>
+        <button type="button" class="chip" data-tab="history">Recently Played</button>
+      </div>
+
+      <section id="tabContent" class="fade-up"></section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { generateAvatarSvg } from './assets/js/tracks.js';
+    import {
+      getProfile,
+      getProfileAvatar,
+      saveProfile,
+      getSession,
+      signOut,
+      getLikes,
+      getUserPlaylists,
+      createUserPlaylist,
+      deleteUserPlaylist,
+      removeTrackFromPlaylist,
+      getUploadMetas,
+      getExternalTracks,
+      deleteUploadedTrack,
+      deleteExternalTrack,
+      getHistory,
+      getStats,
+      getAllTracks,
+      exportLibraryJson,
+      importLibraryJson
+    } from './assets/js/storage.js';
+    import { echoPlayer } from './assets/js/player.js';
+    import { renderHeader, renderFooter, buildTrackRow, openModal, escapeHtml, showToast, ICONS } from './assets/js/ui.js';
+
+    renderHeader('profile');
+    echoPlayer.mountDock();
+    renderFooter();
+
+    const avatarImg = document.getElementById('avatarImg');
+    const profileName = document.getElementById('profileName');
+    const profileHandle = document.getElementById('profileHandle');
+    const profileBio = document.getElementById('profileBio');
+    const editProfileBtn = document.getElementById('editProfileBtn');
+    const exportBtn = document.getElementById('exportBtn');
+    const importInput = document.getElementById('importInput');
+    const authBtn = document.getElementById('authBtn');
+    const tabContent = document.getElementById('tabContent');
+
+    let activeTab = 'favorites';
+
+    function renderProfile() {
+      const p = getProfile();
+      const s = getSession();
+      avatarImg.src = getProfileAvatar(p);
+      profileName.textContent = p.name;
+      profileHandle.textContent = p.handle;
+      profileBio.textContent = p.bio;
+
+      if (s) {
+        authBtn.textContent = 'Sign Out';
+        authBtn.href = '#';
+        authBtn.onclick = (e) => {
+          e.preventDefault();
+          signOut();
+          showToast('Signed out of local session.', 'info');
+          renderProfile();
+        };
+      } else {
+        authBtn.textContent = 'Sign In';
+        authBtn.href = 'login.html';
+        authBtn.onclick = null;
+      }
+
+      const stats = getStats();
+      const mins = Math.floor((stats.totalSeconds || 0) / 60);
+      const secs = Math.floor((stats.totalSeconds || 0) % 60);
+      document.getElementById('statPlays').textContent = stats.totalPlays || 0;
+      document.getElementById('statTime').textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+      document.getElementById('statLikes').textContent = getLikes().length;
+      document.getElementById('statPlaylists').textContent = getUserPlaylists().length;
+      document.getElementById('statUploads').textContent = getUploadMetas().length + getExternalTracks().length;
+    }
+
+    function renderTab() {
+      const allMap = new Map(getAllTracks().map((t) => [t.id, t]));
+      const snap = echoPlayer.getSnapshot();
+      tabContent.innerHTML = '';
+
+      if (activeTab === 'favorites') {
+        const likedTracks = getLikes().map((id) => allMap.get(id)).filter(Boolean);
+        if (!likedTracks.length) {
+          tabContent.innerHTML = `
+            <div class="empty-state">
+              <strong style="color:var(--text)">No liked tracks yet</strong>
+              <span>Tap the heart icon on any track in Discover or the Studio Player to save it here.</span>
+              <a href="feed.html" class="btn btn-primary btn-sm">Explore Tracks</a>
+            </div>
+          `;
+          return;
+        }
+        const list = document.createElement('div');
+        list.className = 'track-list';
+        likedTracks.forEach((t, i) => {
+          list.appendChild(
+            buildTrackRow(t, i, {
+              activeTrackId: snap.track?.id,
+              isPlaying: snap.isPlaying,
+              onPlay: (tr) => echoPlayer.loadTrack(tr, { autoplay: true, queueIds: likedTracks.map((x) => x.id) })
+            })
+          );
+        });
+        tabContent.appendChild(list);
+      } else if (activeTab === 'playlists') {
+        const topBar = document.createElement('div');
+        topBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap';
+        topBar.innerHTML = `
+          <h2 class="display" style="font-size:1.3rem">Custom Playlists</h2>
+          <button type="button" class="btn btn-primary btn-sm" id="newPlBtn">+ New Playlist</button>
+        `;
+        tabContent.appendChild(topBar);
+        topBar.querySelector('#newPlBtn').addEventListener('click', openCreatePlaylistModal);
+
+        const pls = getUserPlaylists();
+        if (!pls.length) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.innerHTML = `
+            <strong style="color:var(--text)">No custom playlists yet</strong>
+            <span>Create a playlist to group your favorite tracks and uploads.</span>
+          `;
+          tabContent.appendChild(empty);
+          return;
+        }
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px';
+        pls.forEach((pl) => {
+          const tracks = pl.trackIds.map((id) => allMap.get(id)).filter(Boolean);
+          const card = document.createElement('div');
+          card.className = 'pl-manage-card';
+          card.innerHTML = `
+            <div class="pl-manage-head">
+              <img src="${escapeHtml(pl.cover)}" alt="" />
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:700;font-size:1.05rem">${escapeHtml(pl.title)}</div>
+                <div class="muted" style="font-size:0.82rem">${tracks.length} track${tracks.length === 1 ? '' : 's'}</div>
+              </div>
+              <button type="button" class="btn-icon solid" data-act="play" style="width:36px;height:36px" aria-label="Play playlist">${ICONS.play}</button>
+            </div>
+            <p class="subtle" style="font-size:0.84rem">${escapeHtml(pl.description)}</p>
+            <div class="pl-tracks" style="display:flex;flex-direction:column;gap:4px"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border)">
+              <a href="feed.html?playlist=${encodeURIComponent(pl.id)}" class="btn btn-ghost btn-sm">Open in Discover</a>
+              <button type="button" class="btn btn-danger btn-sm" data-act="del">Delete</button>
+            </div>
+          `;
+          const listBox = card.querySelector('.pl-tracks');
+          tracks.slice(0, 4).forEach((tr) => {
+            const line = document.createElement('div');
+            line.style.cssText = 'display:flex;justify-content:space-between;align-items:center;font-size:0.83rem;padding:4px 6px;border-radius:8px;background:rgba(255,255,255,0.03)';
+            line.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(tr.title)}</span><button type="button" class="btn-icon" style="width:24px;height:24px" aria-label="Remove">${ICONS.close}</button>`;
+            line.querySelector('button').addEventListener('click', () => {
+              removeTrackFromPlaylist(pl.id, tr.id);
+              renderTab();
+            });
+            listBox.appendChild(line);
+          });
+          card.querySelector('[data-act="play"]').addEventListener('click', () => {
+            if (!tracks.length) return showToast('Playlist is empty.', 'info');
+            echoPlayer.loadTrack(tracks[0], { autoplay: true, queueIds: tracks.map((x) => x.id) });
+          });
+          card.querySelector('[data-act="del"]').addEventListener('click', () => {
+            deleteUserPlaylist(pl.id);
+            showToast(`Deleted "${pl.title}"`, 'info');
+            renderProfile();
+            renderTab();
+          });
+          grid.appendChild(card);
+        });
+        tabContent.appendChild(grid);
+      } else if (activeTab === 'uploads') {
+        const items = [...getUploadMetas(), ...getExternalTracks()];
+        if (!items.length) {
+          tabContent.innerHTML = `
+            <div class="empty-state">
+              <strong style="color:var(--text)">No uploaded tracks yet</strong>
+              <span>Import MP3, WAV, OGG, or stream URLs from the Upload Studio.</span>
+              <a href="upload.html" class="btn btn-primary btn-sm">Go to Upload Studio</a>
+            </div>
+          `;
+          return;
+        }
+        const list = document.createElement('div');
+        list.className = 'track-list';
+        items.forEach((t, i) => {
+          list.appendChild(
+            buildTrackRow(t, i, {
+              activeTrackId: snap.track?.id,
+              isPlaying: snap.isPlaying,
+              onPlay: (tr) => echoPlayer.loadTrack(tr, { autoplay: true, queueIds: items.map((x) => x.id) }),
+              onRemove: async (tr) => {
+                if (tr.sourceType === 'upload') await deleteUploadedTrack(tr.id);
+                else deleteExternalTrack(tr.id);
+                showToast(`Removed "${tr.title}"`, 'info');
+                renderProfile();
+                renderTab();
+              }
+            })
+          );
+        });
+        tabContent.appendChild(list);
+      } else {
+        const hist = getHistory().map((h) => ({ ...h, track: allMap.get(h.trackId) })).filter((h) => h.track);
+        if (!hist.length) {
+          tabContent.innerHTML = `
+            <div class="empty-state">
+              <strong style="color:var(--text)">No listening history yet</strong>
+              <span>Play any track to start tracking your session history.</span>
+            </div>
+          `;
+          return;
+        }
+        const list = document.createElement('div');
+        list.className = 'track-list';
+        hist.forEach((h, i) => {
+          list.appendChild(
+            buildTrackRow(h.track, i, {
+              activeTrackId: snap.track?.id,
+              isPlaying: snap.isPlaying,
+              onPlay: (tr) => echoPlayer.loadTrack(tr, { autoplay: true, queueIds: hist.map((x) => x.track.id) })
+            })
+          );
+        });
+        tabContent.appendChild(list);
+      }
+    }
+
+    function openCreatePlaylistModal() {
+      const form = document.createElement('form');
+      form.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+      form.innerHTML = `
+        <div class="field"><label>Playlist Name</label><input class="input" name="title" required maxlength="48" placeholder="e.g. Late Night Coding" /></div>
+        <div class="field"><label>Description</label><textarea class="textarea" name="desc" maxlength="160" placeholder="Optional mood or vibe note"></textarea></div>
+        <button class="btn btn-primary" type="submit">Create Playlist</button>
+      `;
+      let handle;
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        try {
+          const pl = createUserPlaylist({ title: form.title.value, description: form.desc.value });
+          showToast(`Created "${pl.title}"`);
+          renderProfile();
+          renderTab();
+          handle.close();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+      handle = openModal({ title: 'Create Playlist', contentEl: form });
+    }
+
+    editProfileBtn.addEventListener('click', () => {
+      const p = getProfile();
+      let selectedSeed = p.avatarSeed || 0;
+      let customAvatar = p.avatarData || '';
+
+      const form = document.createElement('form');
+      form.style.cssText = 'display:flex;flex-direction:column;gap:14px';
+      form.innerHTML = `
+        <div class="field"><label>Display Name</label><input class="input" name="name" value="${escapeHtml(p.name)}" required maxlength="40" /></div>
+        <div class="field"><label>Handle</label><input class="input" name="handle" value="${escapeHtml(p.handle)}" maxlength="30" /></div>
+        <div class="field"><label>Bio</label><textarea class="textarea" name="bio" maxlength="180">${escapeHtml(p.bio)}</textarea></div>
+        <div class="field">
+          <label>Avatar Preset</label>
+          <div class="avatar-picker" id="avPick"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+            Upload Custom Image
+            <input type="file" accept="image/*" class="sr-only" id="avFile" />
+          </label>
+          <button type="submit" class="btn btn-primary" style="margin-left:auto">Save Changes</button>
+        </div>
+      `;
+
+      const avPick = form.querySelector('#avPick');
+      for (let i = 0; i < 6; i++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `avatar-opt${!customAvatar && selectedSeed === i ? ' selected' : ''}`;
+        b.innerHTML = `<img src="${generateAvatarSvg(i, p.name)}" alt="Avatar preset ${i + 1}" />`;
+        b.addEventListener('click', () => {
+          selectedSeed = i;
+          customAvatar = '';
+          avPick.querySelectorAll('.avatar-opt').forEach((el) => el.classList.remove('selected'));
+          b.classList.add('selected');
+        });
+        avPick.appendChild(b);
+      }
+
+      form.querySelector('#avFile').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const img = new Image();
+        const url = URL.createObjectURL(f);
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 200;
+          c.height = 200;
+          const ctx = c.getContext('2d');
+          const sc = Math.max(200 / img.width, 200 / img.height);
+          ctx.drawImage(img, (200 - img.width * sc) / 2, (200 - img.height * sc) / 2, img.width * sc, img.height * sc);
+          customAvatar = c.toDataURL('image/jpeg', 0.85);
+          avPick.querySelectorAll('.avatar-opt').forEach((el) => el.classList.remove('selected'));
+          URL.revokeObjectURL(url);
+          showToast('Custom avatar loaded — click Save Changes.', 'info', 1800);
+        };
+        img.src = url;
+      });
+
+      let handle;
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        saveProfile({
+          name: form.name.value.trim() || 'Echo Listener',
+          handle: form.handle.value.trim() || '@echolistener',
+          bio: form.bio.value.trim(),
+          avatarSeed: selectedSeed,
+          avatarData: customAvatar
+        });
+        showToast('Profile updated!');
+        renderProfile();
+        handle.close();
+      });
+
+      handle = openModal({ title: 'Edit Profile', contentEl: form });
+    });
+
+    exportBtn.addEventListener('click', () => {
+      const json = exportLibraryJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `echo-music-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported library backup JSON.');
+    });
+
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files[0];
+      if (!file) return;
+      try {
+        importLibraryJson(await file.text());
+        showToast('Library backup imported!');
+        renderProfile();
+        renderTab();
+      } catch (err) {
+        showToast(err.message || 'Invalid JSON backup.', 'error');
+      }
+      importInput.value = '';
+    });
+
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderTab();
+      });
+    });
+
+    renderProfile();
+    renderTab();
+    window.addEventListener('echo:likes-updated', () => { renderProfile(); if (activeTab === 'favorites') renderTab(); });
+    window.addEventListener('echo:playlists-updated', () => { renderProfile(); if (activeTab === 'playlists') renderTab(); });
+    window.addEventListener('echo:library-updated', () => { renderProfile(); renderTab(); });
+  </script>
+</body>
+
+</html>

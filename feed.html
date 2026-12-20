@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Discover — Echo Music</title>
+  <meta name="description" content="Search, filter, queue, and play original synthesized tracks, playlists, and your uploaded music in Echo Music." />
+  <meta name="theme-color" content="#07080d" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .discover-toolbar {
+      padding: 18px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      padding-left: 42px;
+    }
+
+    .chip-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .view-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .view-toggle button.active {
+      background: var(--accent-dim);
+      color: var(--accent-bright);
+    }
+
+    .results-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+    }
+
+    .live-meter-card {
+      margin-top: 32px;
+      padding: 18px;
+    }
+
+    #discoverWave {
+      width: 100%;
+      height: 110px;
+      border-radius: 12px;
+      background: rgba(6, 8, 13, 0.72);
+      border: 1px solid var(--border);
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page-main">
+    <div class="container">
+      <div class="page-hero fade-up">
+        <h1>Discover <span class="gradient-text">Music</span></h1>
+        <p>Browse curated playlists, search by title, artist, or mood, filter your uploads, and launch any track directly into the live visualizer.</p>
+      </div>
+
+      <section class="fade-up" style="margin-bottom:30px">
+        <div class="section-header">
+          <h2>Playlists</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="clearPlaylistFilter" hidden>Show All Tracks</button>
+        </div>
+        <div class="playlist-grid" id="playlistGallery"></div>
+      </section>
+
+      <section class="panel discover-toolbar fade-up" aria-label="Search and filters">
+        <div class="toolbar-row">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchInput" class="input" type="search" placeholder="Search tracks, artists, albums, or moods..." aria-label="Search tracks" />
+          </div>
+          <select id="sortSelect" class="select" style="width:auto;min-width:155px" aria-label="Sort tracks">
+            <option value="default">Sort: Featured</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="artist">Artist (A–Z)</option>
+            <option value="duration">Duration</option>
+            <option value="liked">Liked First</option>
+          </select>
+          <div class="view-toggle" role="group" aria-label="View mode">
+            <button type="button" id="gridViewBtn" class="active">Grid</button>
+            <button type="button" id="listViewBtn">List</button>
+          </div>
+        </div>
+        <div class="chip-strip" id="genreChips" role="group" aria-label="Genre filter"></div>
+      </section>
+
+      <div class="results-meta">
+        <span id="resultsCount">Showing tracks</span>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-secondary btn-sm" id="playAllBtn">Play All</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="shuffleAllBtn">Shuffle Play</button>
+        </div>
+      </div>
+
+      <section id="tracksContainer"></section>
+
+      <section class="panel live-meter-card">
+        <div class="section-header" style="margin-bottom:10px">
+          <div>
+            <h2 style="font-size:1.1rem">Live Audio Spectrum</h2>
+            <p id="waveStatus">Real-time Web Audio FFT analyzer</p>
+          </div>
+          <a href="player.html" class="btn btn-secondary btn-sm">Open Studio EQ</a>
+        </div>
+        <canvas id="discoverWave"></canvas>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { CURATED_PLAYLISTS, GENRES } from './assets/js/tracks.js';
+    import { getAllTracks, getUserPlaylists, isLiked } from './assets/js/storage.js';
+    import { echoPlayer } from './assets/js/player.js';
+    import { renderHeader, renderFooter, buildTrackCard, buildTrackRow, escapeHtml, showToast } from './assets/js/ui.js';
+
+    renderHeader('feed');
+    echoPlayer.mountDock();
+    renderFooter();
+
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const genreChips = document.getElementById('genreChips');
+    const playlistGallery = document.getElementById('playlistGallery');
+    const clearPlaylistFilter = document.getElementById('clearPlaylistFilter');
+    const tracksContainer = document.getElementById('tracksContainer');
+    const resultsCount = document.getElementById('resultsCount');
+    const gridViewBtn = document.getElementById('gridViewBtn');
+    const listViewBtn = document.getElementById('listViewBtn');
+    const playAllBtn = document.getElementById('playAllBtn');
+    const shuffleAllBtn = document.getElementById('shuffleAllBtn');
+    const waveStatus = document.getElementById('waveStatus');
+
+    let selectedGenre = 'All';
+    let selectedPlaylistId = null;
+    let viewMode = 'grid';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('playlist')) selectedPlaylistId = params.get('playlist');
+    if (params.get('q')) searchInput.value = params.get('q');
+
+    echoPlayer.attachVisualizer(document.getElementById('discoverWave'), () => 'mirror');
+
+    function getAllPlaylists() {
+      return [...CURATED_PLAYLISTS, ...getUserPlaylists()];
+    }
+
+    function renderGenres() {
+      const genres = [...GENRES, 'Uploaded', 'Liked'];
+      genreChips.innerHTML = '';
+      genres.forEach((g) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `chip${selectedGenre === g ? ' active' : ''}`;
+        btn.textContent = g;
+        btn.addEventListener('click', () => {
+          selectedGenre = g;
+          renderGenres();
+          renderTracks();
+        });
+        genreChips.appendChild(btn);
+      });
+    }
+
+    function renderPlaylists() {
+      const pls = getAllPlaylists();
+      playlistGallery.innerHTML = '';
+      pls.forEach((pl) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `playlist-card${selectedPlaylistId === pl.id ? ' active' : ''}`;
+        card.innerHTML = `
+          <img src="${escapeHtml(pl.cover)}" alt="" loading="lazy" />
+          <div class="playlist-card-info">
+            <div class="playlist-card-title">${escapeHtml(pl.title)}</div>
+            <div class="playlist-card-sub">${pl.trackIds.length} tracks • ${escapeHtml(pl.description || 'Playlist')}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          selectedPlaylistId = selectedPlaylistId === pl.id ? null : pl.id;
+          clearPlaylistFilter.hidden = !selectedPlaylistId;
+          renderPlaylists();
+          renderTracks();
+        });
+        playlistGallery.appendChild(card);
+      });
+      clearPlaylistFilter.hidden = !selectedPlaylistId;
+    }
+
+    function getFilteredTracks() {
+      let tracks = getAllTracks();
+      if (selectedPlaylistId) {
+        const pl = getAllPlaylists().find((p) => p.id === selectedPlaylistId);
+        if (pl) {
+          const idSet = new Set(pl.trackIds);
+          tracks = tracks.filter((t) => idSet.has(t.id));
+        }
+      }
+      if (selectedGenre === 'Uploaded') {
+        tracks = tracks.filter((t) => t.sourceType === 'upload' || t.sourceType === 'url');
+      } else if (selectedGenre === 'Liked') {
+        tracks = tracks.filter((t) => isLiked(t.id));
+      } else if (selectedGenre !== 'All') {
+        tracks = tracks.filter((t) => t.genre === selectedGenre);
+      }
+
+      const q = searchInput.value.trim().toLowerCase();
+      if (q) {
+        tracks = tracks.filter((t) =>
+          [t.title, t.artist, t.album, t.genre, t.mood].some((v) => String(v || '').toLowerCase().includes(q))
+        );
+      }
+
+      const sort = sortSelect.value;
+      if (sort === 'title') tracks = [...tracks].sort((a, b) => a.title.localeCompare(b.title));
+      else if (sort === 'artist') tracks = [...tracks].sort((a, b) => a.artist.localeCompare(b.artist));
+      else if (sort === 'duration') tracks = [...tracks].sort((a, b) => (a.duration || 0) - (b.duration || 0));
+      else if (sort === 'liked') tracks = [...tracks].sort((a, b) => Number(isLiked(b.id)) - Number(isLiked(a.id)));
+      return tracks;
+    }
+
+    function renderTracks() {
+      const tracks = getFilteredTracks();
+      const snap = echoPlayer.getSnapshot();
+      const pl = selectedPlaylistId ? getAllPlaylists().find((p) => p.id === selectedPlaylistId) : null;
+      resultsCount.textContent = pl
+        ? `${tracks.length} track${tracks.length === 1 ? '' : 's'} in "${pl.title}"`
+        : `Showing ${tracks.length} track${tracks.length === 1 ? '' : 's'}`;
+
+      tracksContainer.innerHTML = '';
+      if (!tracks.length) {
+        tracksContainer.innerHTML = `
+          <div class="empty-state">
+            <strong style="color:var(--text)">No matching tracks found</strong>
+            <span>Try clearing your search or filter, or upload your own MP3/WAV file.</span>
+            <a href="upload.html" class="btn btn-primary btn-sm">Upload Audio</a>
+          </div>
+        `;
+        return;
+      }
+
+      const queueIds = tracks.map((t) => t.id);
+      const wrap = document.createElement('div');
+      wrap.className = viewMode === 'grid' ? 'track-grid' : 'track-list';
+      tracks.forEach((track, i) => {
+        const opts = {
+          activeTrackId: snap.track?.id,
+          isPlaying: snap.isPlaying,
+          onPlay: (t) => echoPlayer.loadTrack(t, { autoplay: true, queueIds })
+        };
+        wrap.appendChild(viewMode === 'grid' ? buildTrackCard(track, opts) : buildTrackRow(track, i, opts));
+      });
+      tracksContainer.appendChild(wrap);
+    }
+
+    clearPlaylistFilter.addEventListener('click', () => {
+      selectedPlaylistId = null;
+      renderPlaylists();
+      renderTracks();
+    });
+
+    searchInput.addEventListener('input', renderTracks);
+    sortSelect.addEventListener('change', renderTracks);
+    gridViewBtn.addEventListener('click', () => {
+      viewMode = 'grid';
+      gridViewBtn.classList.add('active');
+      listViewBtn.classList.remove('active');
+      renderTracks();
+    });
+    listViewBtn.addEventListener('click', () => {
+      viewMode = 'list';
+      listViewBtn.classList.add('active');
+      gridViewBtn.classList.remove('active');
+      renderTracks();
+    });
+
+    playAllBtn.addEventListener('click', () => {
+      const tracks = getFilteredTracks();
+      if (!tracks.length) return showToast('No tracks to play.', 'info');
+      echoPlayer.loadTrack(tracks[0], { autoplay: true, queueIds: tracks.map((t) => t.id) });
+    });
+
+    shuffleAllBtn.addEventListener('click', () => {
+      const tracks = getFilteredTracks();
+      if (!tracks.length) return showToast('No tracks to play.', 'info');
+      if (!echoPlayer.getSnapshot().shuffle) echoPlayer.toggleShuffle();
+      const pick = tracks[Math.floor(Math.random() * tracks.length)];
+      echoPlayer.loadTrack(pick, { autoplay: true, queueIds: tracks.map((t) => t.id) });
+    });
+
+    renderGenres();
+    renderPlaylists();
+    renderTracks();
+
+    echoPlayer.subscribe((ev, snap) => {
+      waveStatus.textContent = snap.track
+        ? `${snap.isPlaying ? 'Analyzing' : 'Ready'}: ${snap.track.title} — ${snap.track.artist}`
+        : 'Real-time Web Audio FFT analyzer';
+      if (['play', 'pause', 'loaded', 'loading'].includes(ev)) renderTracks();
+    });
+    window.addEventListener('echo:library-updated', renderTracks);
+    window.addEventListener('echo:playlists-updated', renderPlaylists);
+    window.addEventListener('echo:likes-updated', () => {
+      if (selectedGenre === 'Liked') renderTracks();
+    });
+  </script>
+</body>
+
+</html>
