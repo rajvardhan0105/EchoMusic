@@ -457,7 +457,11 @@ class EchoPlayerEngine {
     el.addEventListener('error', () => {
       if (el !== this.audio) return;
       if (this.audio.src) {
-        showToast('Audio stream failed to load. Check URL or CORS headers.', 'error');
+        const msg =
+          this.currentTrack?.origin === 'preadded'
+            ? `"${this.currentTrack.title}" upstream link is offline/410. Try Ilahi, Echo Originals, or upload your own MP3.`
+            : 'Audio stream failed to load. Check URL or CORS headers.';
+        showToast(msg, 'error', 4200);
       }
       this._emit('error');
     });
@@ -742,7 +746,12 @@ class EchoPlayerEngine {
     const cur = this.audio.currentTime || 0;
     const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
 
-    this.dockEl.querySelector('.dock-cover').src = t.cover;
+    const dockCover = this.dockEl.querySelector('.dock-cover');
+    dockCover.referrerPolicy = 'no-referrer';
+    dockCover.onerror = () => {
+      if (t.fallbackCover && dockCover.src !== t.fallbackCover) dockCover.src = t.fallbackCover;
+    };
+    dockCover.src = t.cover;
     this.dockEl.querySelector('.dock-title').textContent = t.title;
     this.dockEl.querySelector('.dock-title').href = `player.html?track=${encodeURIComponent(t.id)}`;
     this.dockEl.querySelector('.dock-artist').textContent = this.isLoading ? 'Synthesizing audio...' : t.artist;

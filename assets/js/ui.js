@@ -303,11 +303,11 @@ export function buildTrackCard(track, { onPlay, activeTrackId = null, isPlaying 
   card.dataset.trackId = track.id;
 
   const liked = isLiked(track.id);
-  const badgeText = track.sourceType === 'upload' ? 'Uploaded' : track.sourceType === 'url' ? 'Stream' : track.genre;
+  const badgeText = track.sourceType === 'upload' ? 'Uploaded' : track.origin === 'preadded' ? track.genre : track.sourceType === 'url' ? 'Stream' : track.genre;
 
   card.innerHTML = `
     <div class="track-cover-wrap">
-      <img src="${escapeHtml(track.cover)}" alt="${escapeHtml(track.title)} cover art" loading="lazy" />
+      <img src="${escapeHtml(track.cover)}" alt="${escapeHtml(track.title)} cover art" loading="lazy" referrerpolicy="no-referrer" />
       <span class="track-badge-overlay">${escapeHtml(badgeText)}</span>
       <button type="button" class="track-play-fab" aria-label="${active && isPlaying ? 'Pause' : 'Play'} ${escapeHtml(track.title)}">
         ${active && isPlaying ? ICONS.pause : ICONS.play}
@@ -318,7 +318,7 @@ export function buildTrackCard(track, { onPlay, activeTrackId = null, isPlaying 
       <div class="track-artist" title="${escapeHtml(track.artist)}">${escapeHtml(track.artist)}</div>
     </div>
     <div class="track-footer">
-      <span class="track-duration">${track.duration ? formatTime(track.duration) : 'LIVE'}</span>
+      <span class="track-duration">${track.duration ? formatTime(track.duration) : track.origin === 'preadded' ? 'STREAM' : 'LIVE'}</span>
       <div class="track-actions">
         <button type="button" class="btn-icon btn-like${liked ? ' liked' : ''}" data-action="like" aria-label="${liked ? 'Unlike' : 'Like'} ${escapeHtml(track.title)}" title="Like">
           ${liked ? ICONS.heartFill : ICONS.heart}
@@ -332,6 +332,13 @@ export function buildTrackCard(track, { onPlay, activeTrackId = null, isPlaying 
       </div>
     </div>
   `;
+
+  const imgEl = card.querySelector('.track-cover-wrap img');
+  if (imgEl && track.fallbackCover) {
+    imgEl.addEventListener('error', () => {
+      if (imgEl.src !== track.fallbackCover) imgEl.src = track.fallbackCover;
+    }, { once: true });
+  }
 
   card.addEventListener('click', (e) => {
     const actionBtn = e.target.closest('[data-action]');
@@ -363,7 +370,7 @@ export function buildTrackRow(track, index, { onPlay, activeTrackId = null, isPl
 
   row.innerHTML = `
     <div class="track-row-num">${active && isPlaying ? `<span class="eq-bars"><i></i><i></i><i></i></span>` : index + 1}</div>
-    <img class="track-row-cover" src="${escapeHtml(track.cover)}" alt="" loading="lazy" />
+    <img class="track-row-cover" src="${escapeHtml(track.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" />
     <div class="track-row-main">
       <div class="track-title">${escapeHtml(track.title)}</div>
       <div class="track-artist">${escapeHtml(track.artist)}</div>
@@ -378,6 +385,13 @@ export function buildTrackRow(track, index, { onPlay, activeTrackId = null, isPl
       ${onRemove ? `<button type="button" class="btn-icon" data-action="remove" aria-label="Remove">${ICONS.trash}</button>` : ''}
     </div>
   `;
+
+  const rowImg = row.querySelector('.track-row-cover');
+  if (rowImg && track.fallbackCover) {
+    rowImg.addEventListener('error', () => {
+      if (rowImg.src !== track.fallbackCover) rowImg.src = track.fallbackCover;
+    }, { once: true });
+  }
 
   row.addEventListener('click', (e) => {
     const actionEl = e.target.closest('[data-action]');

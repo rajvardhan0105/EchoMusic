@@ -202,7 +202,7 @@
     }
 
     function renderGenres() {
-      const genres = [...GENRES, 'Uploaded', 'Liked'];
+      const genres = [...GENRES, 'Pre-Added', 'Uploaded', 'Liked'];
       genreChips.innerHTML = '';
       genres.forEach((g) => {
         const btn = document.createElement('button');
@@ -252,7 +252,9 @@
           tracks = tracks.filter((t) => idSet.has(t.id));
         }
       }
-      if (selectedGenre === 'Uploaded') {
+      if (selectedGenre === 'Pre-Added') {
+        tracks = tracks.filter((t) => t.origin === 'preadded');
+      } else if (selectedGenre === 'Uploaded') {
         tracks = tracks.filter((t) => t.sourceType === 'upload' || t.sourceType === 'url');
       } else if (selectedGenre === 'Liked') {
         tracks = tracks.filter((t) => isLiked(t.id));

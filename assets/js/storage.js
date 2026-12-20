@@ -2,7 +2,7 @@
 // Stores user profile, local accounts (salted SHA-256), likes, custom playlists,
 // listening stats, external stream URLs, and binary uploaded audio files.
 
-import { BUILTIN_TRACKS, generateAvatarSvg, generateCoverArt } from './tracks.js';
+import { BUILTIN_TRACKS, PREADDED_TRACKS, generateAvatarSvg, generateCoverArt } from './tracks.js';
 
 const KEYS = {
   PROFILE: 'echo_profile_v2',
@@ -422,7 +422,7 @@ export async function deleteUploadedTrack(id) {
 
 // ---------- Combined Library Lookup ----------
 export function getAllTracks() {
-  return [...getUploadMetas(), ...getExternalTracks(), ...BUILTIN_TRACKS];
+  return [...getUploadMetas(), ...getExternalTracks(), ...PREADDED_TRACKS, ...BUILTIN_TRACKS];
 }
 
 export function getTrackById(id) {

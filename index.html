@@ -244,7 +244,7 @@
             <a href="player.html" class="btn btn-ghost">Open Studio EQ</a>
           </div>
           <div class="hero-metrics">
-            <div class="hero-metric"><strong id="statTracks">10</strong><span>Built-in &amp; Library Tracks</span></div>
+            <div class="hero-metric"><strong id="statTracks">25</strong><span>Pre-Added &amp; Studio Tracks</span></div>
             <div class="hero-metric"><strong>5-Band</strong><span>Web Audio Equalizer</span></div>
             <div class="hero-metric"><strong>Offline</strong><span>IndexedDB + Pure QR</span></div>
           </div>
@@ -288,7 +288,18 @@
       <section class="section-block fade-up">
         <div class="section-header">
           <div>
-            <h2>Featured Tracks</h2>
+            <h2>Your Pre-Added Songs</h2>
+            <p>All 15 tracks preserved from your original library (Bollywood &amp; Punjabi Hits).</p>
+          </div>
+          <a href="feed.html" class="btn btn-ghost btn-sm">Filter in Discover →</a>
+        </div>
+        <div class="track-grid" id="preaddedGrid"></div>
+      </section>
+
+      <section class="section-block fade-up">
+        <div class="section-header">
+          <div>
+            <h2>Echo Originals</h2>
             <p>Zero broken links, zero ads, instant Web Audio FFT reactivity.</p>
           </div>
           <a href="upload.html" class="btn btn-secondary btn-sm">Upload Your Track</a>
@@ -338,7 +349,7 @@
   </main>
 
   <script type="module">
-    import { CURATED_PLAYLISTS } from './assets/js/tracks.js';
+    import { BUILTIN_TRACKS, PREADDED_TRACKS, CURATED_PLAYLISTS } from './assets/js/tracks.js';
     import { getAllTracks } from './assets/js/storage.js';
     import { echoPlayer } from './assets/js/player.js';
     import { renderHeader, renderFooter, buildTrackCard, ICONS, escapeHtml } from './assets/js/ui.js';
@@ -357,6 +368,7 @@
     const heroBadge = document.getElementById('heroBadge');
     const heroQrLink = document.getElementById('heroQrLink');
     const playlistGrid = document.getElementById('playlistGrid');
+    const preaddedGrid = document.getElementById('preaddedGrid');
     const featuredGrid = document.getElementById('featuredGrid');
     const statTracks = document.getElementById('statTracks');
 
@@ -375,6 +387,10 @@
     function syncHero(snap) {
       const t = snap.track;
       if (!t) return;
+      heroCover.referrerPolicy = 'no-referrer';
+      heroCover.onerror = () => {
+        if (t.fallbackCover && heroCover.src !== t.fallbackCover) heroCover.src = t.fallbackCover;
+      };
       heroCover.src = t.cover;
       heroTitle.textContent = t.title;
       heroArtist.textContent = t.artist;
@@ -411,13 +427,27 @@
       const tracks = getAllTracks();
       const snap = echoPlayer.getSnapshot();
       statTracks.textContent = tracks.length;
+
+      preaddedGrid.innerHTML = '';
+      const preQueue = PREADDED_TRACKS.map((x) => x.id);
+      PREADDED_TRACKS.slice(0, 8).forEach((track) => {
+        preaddedGrid.appendChild(
+          buildTrackCard(track, {
+            activeTrackId: snap.track?.id,
+            isPlaying: snap.isPlaying,
+            onPlay: (t) => echoPlayer.loadTrack(t, { autoplay: true, queueIds: preQueue })
+          })
+        );
+      });
+
       featuredGrid.innerHTML = '';
-      tracks.slice(0, 8).forEach((track) => {
+      const origQueue = BUILTIN_TRACKS.map((x) => x.id);
+      BUILTIN_TRACKS.slice(0, 8).forEach((track) => {
         featuredGrid.appendChild(
           buildTrackCard(track, {
             activeTrackId: snap.track?.id,
             isPlaying: snap.isPlaying,
-            onPlay: (t) => echoPlayer.loadTrack(t, { autoplay: true, queueIds: tracks.map((x) => x.id) })
+            onPlay: (t) => echoPlayer.loadTrack(t, { autoplay: true, queueIds: origQueue })
           })
         );
       });

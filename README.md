@@ -8,8 +8,9 @@
 
 ## Highlights & Features
 
-- **No Login Wall & Built-In Original Audio Engine**
-  - Ships with **10 original, royalty-free stereo compositions** across 5 genres (*Synthwave*, *Lo-Fi Chill*, *Ambient*, *Deep House*, *Focus Piano*) and 4 curated playlists.
+- **Pre-Added Library + Built-In Original Audio Engine**
+  - Preserves all **15 original pre-added tracks** from the starter project across *Romantic Hits*, *Punjabi Hits*, and *Bollywood Favorites* (with automatic SVG cover fallbacks when remote thumbnails fail). Note: external link availability depends on the upstream host — `Ilahi` currently streams directly, while legacy `pagalfree.com`/`mr-jat.in` links may return `410`/offline and can be replaced or uploaded offline in Upload Studio.
+  - Also ships with **10 original, royalty-free stereo compositions** across 5 genres (*Synthwave*, *Lo-Fi Chill*, *Ambient*, *Deep House*, *Focus Piano*) and 4 studio playlists.
   - Synthesized on the fly via the Web Audio API (`OfflineAudioContext`) into cached 16-bit PCM WAV blobs — zero broken hotlinks, zero CORS errors, full seeking, downloads, and real-time FFT reactivity offline.
 - **Unified Persistent Player Dock**
   - Play/pause, previous/next, shuffle, repeat (`all` / `one` / `none`), scrubbable progress bar, volume/mute, like button, QR share shortcut, and Media Session integration across pages.

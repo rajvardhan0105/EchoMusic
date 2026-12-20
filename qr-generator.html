@@ -232,6 +232,10 @@
       if (!track) return;
       currentTrack = track;
       trackSelect.value = track.id;
+      posterCover.referrerPolicy = 'no-referrer';
+      posterCover.onerror = () => {
+        if (track.fallbackCover && posterCover.src !== track.fallbackCover) posterCover.src = track.fallbackCover;
+      };
       posterCover.src = track.cover;
       posterCover.hidden = false;
       posterTitle.textContent = track.title;

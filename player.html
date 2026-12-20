@@ -509,13 +509,15 @@
         const row = document.createElement('div');
         row.className = `queue-item${active ? ' active' : ''}`;
         row.innerHTML = `
-          <img src="${escapeHtml(t.cover)}" alt="" />
+          <img src="${escapeHtml(t.cover)}" alt="" referrerpolicy="no-referrer" />
           <div style="min-width:0">
             <div class="track-title" style="font-size:0.88rem">${escapeHtml(t.title)}</div>
             <div class="track-artist" style="font-size:0.78rem">${escapeHtml(t.artist)}</div>
           </div>
-          <span class="track-duration">${t.duration ? formatTime(t.duration) : 'LIVE'}</span>
+          <span class="track-duration">${t.duration ? formatTime(t.duration) : 'STREAM'}</span>
         `;
+        const qImg = row.querySelector('img');
+        if (t.fallbackCover) qImg.addEventListener('error', () => { qImg.src = t.fallbackCover; }, { once: true });
         row.addEventListener('click', () => echoPlayer.loadTrack(t, { autoplay: true }));
         queueList.appendChild(row);
       });
@@ -524,6 +526,10 @@
     function syncUI(snap) {
       const t = snap.track;
       if (!t) return;
+      coverImg.referrerPolicy = 'no-referrer';
+      coverImg.onerror = () => {
+        if (t.fallbackCover && coverImg.src !== t.fallbackCover) coverImg.src = t.fallbackCover;
+      };
       coverImg.src = t.cover;
       coverStage.classList.toggle('is-playing', snap.isPlaying);
       trackTitle.textContent = t.title;

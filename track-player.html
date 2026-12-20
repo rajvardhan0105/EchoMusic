@@ -204,6 +204,10 @@
     function sync(snap) {
       const t = snap.track;
       if (!t) return;
+      coverImg.referrerPolicy = 'no-referrer';
+      coverImg.onerror = () => {
+        if (t.fallbackCover && coverImg.src !== t.fallbackCover) coverImg.src = t.fallbackCover;
+      };
       coverImg.src = t.cover;
       trackTitle.textContent = t.title;
       trackArtist.textContent = t.artist;
